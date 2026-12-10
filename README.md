@@ -90,6 +90,17 @@ python -m demo.synthetic_video demo/output/exam_synthetic.mp4   # génère la vi
 python -m demo.evaluate                                         # compare le résultat au scénario
 ```
 
+## Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest                              # 19 tests : règles, segments, lecture vidéo, API
+ruff check . && ruff format --check .         # lint et formatage
+```
+
+Les tests unitaires (règles par image, regroupement en segments, structure du rapport) utilisent un détecteur factice et tournent hors ligne. Les tests de bout en bout (détecteur YuNet réel, vidéo synthétique, API `POST /api/video/analyze`) téléchargent le modèle au premier lancement ; sans réseau, ils sont ignorés plutôt qu'en échec.
+
 ## Structure
 
 ```
