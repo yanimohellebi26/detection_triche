@@ -1,41 +1,110 @@
-# Détection de Triche Académique
+# Détection de triche — aide à la surveillance d'examen
 
-Application de **détection de triche** dans les travaux académiques combinant analyse audio, vidéo et comportementale, avec une interface React.
+Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
-## Fonctionnalités
+- **Backend** : Python, FastAPI, OpenCV (détecteur de visages YuNet).
+- **Frontend** : React + Vite — envoi de la vidéo, liste des passages horodatés, clic pour sauter au moment signalé.
 
-- Détection de triche via analyse audio (`audio_analysis.py`, `audio_training.py`)
-- Analyse vidéo comportementale (`video.py`, `video_analysis.py`)
-- Interface web React + Vite
-- Tests unitaires (Jest / `index.test.js`)
+## Démarrage rapide
 
-## Structure
-
-```
-├── main.py                  # Point d'entrée backend Python
-├── audio.py                 # Capture et analyse audio
-├── audio_analysis.py        # Modèle de détection audio
-├── audio_training.py        # Entraînement modèle audio
-├── video.py                 # Capture vidéo
-├── video_analysis.py        # Analyse comportementale vidéo
-├── preprocess.py            # Prétraitement des données
-├── logger.py                # Logging des sessions
-├── main.jsx / App.jsx       # Interface React
-├── VideoUpload.jsx          # Composant upload vidéo
-└── exploration.ipynb        # Notebook d'exploration
-```
-
-## Installation
+Prérequis : Python 3.12 ou 3.13, Node.js 20.19+ ou 22.12+.
 
 ```bash
-# Backend Python
-pip install -r requirements.txt   # (si présent)
+# Backend (API sur http://127.0.0.1:8000, documentation sur /docs)
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload
 
-# Frontend React
+# Frontend (http://localhost:3000), dans un second terminal
+cd frontend
 npm install
 npm run dev
 ```
 
+Au premier démarrage, le backend télécharge le modèle de détection de visages **YuNet** (`face_detection_yunet_2023mar.onnx`, 227 Ko, licence MIT, dépôt [opencv/opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)) dans `~/.cache/detection_triche/` et vérifie son empreinte SHA-256. Le modèle n'est pas versionné ; la variable `FACE_MODEL_PATH` permet d'en imposer l'emplacement.
+
+Variables d'environnement utiles :
+
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `FACE_MODEL_PATH` | chemin du modèle YuNet | `~/.cache/detection_triche/face_detection_yunet_2023mar.onnx` |
+| `CORS_ORIGINS` (backend) | origines autorisées, séparées par des virgules | `http://localhost:3000,http://127.0.0.1:3000` |
+| `VITE_API_URL` (frontend) | adresse de l'API | `http://127.0.0.1:8000` |
+
+### Dépendances Python
+
+| Fichier | Contenu |
+|---|---|
+| [`backend/requirements.txt`](backend/requirements.txt) | exécution : `fastapi`, `uvicorn`, `python-multipart`, `opencv-python-headless`, `numpy` |
+| [`backend/requirements-dev.txt`](backend/requirements-dev.txt) | en plus : `pytest`, `httpx`, `ruff`, `pillow` (tests, lint, GIF de démonstration) |
+
+Aucune dépendance lourde : ni PyTorch, ni TensorFlow, ni GPU. Le modèle ONNX tourne sur le moteur DNN d'OpenCV, sur CPU.
+
+## Utilisation de l'API
+
+```bash
+curl -F "file=@examen.mp4" http://127.0.0.1:8000/api/video/analyze
+```
+
+Réponse (extrait) :
+
+```json
+{
+  "video": {"frames": 240, "fps": 10.0, "duration_s": 24.0, "width": 480, "height": 360},
+  "analyzed_frames": 120,
+  "events": [
+    {"type": "no_face", "label": "Aucun visage détecté", "start_s": 4.0, "end_s": 7.0, "duration_s": 3.0},
+    {"type": "head_turned", "label": "Tête tournée", "start_s": 10.0, "end_s": 13.0, "duration_s": 3.0}
+  ],
+  "flagged": true
+}
+```
+
+Formats acceptés : `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, `.m4v` (200 Mo maximum). La vidéo est écrite dans un dossier temporaire puis supprimée dès la fin de l'analyse.
+
+## Fonctionnement
+
+1. La vidéo est échantillonnée à 5 images par seconde.
+2. Chaque image est réduite à 320 px de côté puis passée au détecteur YuNet, qui renvoie les visages et cinq repères (yeux, nez, coins de la bouche).
+3. Des règles simples produisent des signaux par image :
+
+   | Signal | Règle |
+   |---|---|
+   | Aucun visage détecté | aucun visage dans l'image |
+   | Plusieurs visages | au moins deux visages |
+   | Visage très proche de la caméra | largeur du visage > 50 % de la largeur de l'image |
+   | Tête tournée | décalage horizontal du nez par rapport au milieu des yeux > 0,3 écart inter-yeux |
+
+4. Les images signalées consécutives sont regroupées en segments horodatés (trous de 0,5 s tolérés, segments de moins de 1 s ignorés).
+
+Les seuils sont regroupés dans `Settings` ([`backend/services/video_analysis.py`](backend/services/video_analysis.py)).
+
+## Vidéo de démonstration synthétique
+
+Pour vérifier le pipeline sans filmer personne, [`backend/demo/synthetic_video.py`](backend/demo/synthetic_video.py) génère une vidéo de 24 s dont le « candidat » est un visage dessiné avec OpenCV, avec un scénario connu (absence, tête tournée, deuxième personne, visage proche).
+
+```bash
+cd backend
+python -m demo.synthetic_video demo/output/exam_synthetic.mp4   # génère la vidéo
+python -m demo.evaluate                                         # compare le résultat au scénario
+```
+
+## Structure
+
+```
+backend/
+├── main.py                    # application FastAPI (CORS, routes, téléchargement du modèle)
+├── routes/video.py            # POST /api/video/analyze
+├── services/
+│   ├── face_detector.py       # YuNet : téléchargement vérifié, détection, repères
+│   └── video_analysis.py      # échantillonnage, règles, segments, annotation
+├── demo/                      # vidéo synthétique, évaluation, GIF
+└── tests/
+frontend/
+└── src/                       # React : envoi, lecteur vidéo, passages horodatés
+```
+
 ## Technologies
 
-`Python` · `React` · `Vite` · `OpenCV` · Audio ML · Comportementale IA
+`Python` · `FastAPI` · `OpenCV` (YuNet, ONNX) · `NumPy` · `React` · `Vite`

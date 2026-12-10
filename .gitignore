@@ -29,6 +29,11 @@ uploads/
 .env.*
 !.env.example
 
+# Fichiers de travail locaux (téléchargements, brouillons, sorties de démo)
+.downloads/
+.scratch/
+backend/demo/output/
+
 # Éditeurs et système
 .vscode/
 .idea/

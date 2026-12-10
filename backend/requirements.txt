@@ -1,0 +1,6 @@
+# Dépendances d'exécution du backend (versions vérifiées avec Python 3.12 et 3.13).
+fastapi==0.166.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
