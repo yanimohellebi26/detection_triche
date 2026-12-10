@@ -1,5 +1,7 @@
 # Détection de triche — aide à la surveillance d'examen
 
+[![CI](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml)
+
 Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
 - **Backend** : Python, FastAPI, OpenCV (détecteur de visages YuNet).
@@ -99,7 +101,9 @@ python -m pytest                              # 19 tests : règles, segments, le
 ruff check . && ruff format --check .         # lint et formatage
 ```
 
-Les tests unitaires (règles par image, regroupement en segments, structure du rapport) utilisent un détecteur factice et tournent hors ligne. Les tests de bout en bout (détecteur YuNet réel, vidéo synthétique, API `POST /api/video/analyze`) téléchargent le modèle au premier lancement ; sans réseau, ils sont ignorés plutôt qu'en échec.
+Les tests unitaires (règles par image, regroupement en segments, structure du rapport) utilisent un détecteur factice et tournent hors ligne. Les tests de bout en bout (détecteur YuNet réel, vidéo synthétique, API `POST /api/video/analyze`) téléchargent le modèle au premier lancement ; sans réseau, ils sont ignorés plutôt qu'en échec (sauf en intégration continue, où l'absence du modèle est une erreur).
+
+L'intégration continue ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance le lint et les tests du backend sous Python 3.12 et 3.13, puis le build du frontend, à chaque push et pull request.
 
 ## Structure
 

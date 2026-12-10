@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from demo.synthetic_video import write_video
@@ -6,10 +8,16 @@ from services.face_detector import ensure_model
 
 @pytest.fixture(scope="session")
 def model_path():
-    """Modèle YuNet (téléchargé une fois) ; les tests qui en dépendent sont ignorés hors ligne."""
+    """Modèle YuNet (téléchargé une fois).
+
+    Hors ligne, les tests qui en dépendent sont ignorés ; en intégration continue
+    (variable ``CI``), l'absence du modèle est une erreur.
+    """
     try:
         return ensure_model()
-    except OSError as exc:  # pas de réseau : on ignore plutôt que d'échouer
+    except OSError as exc:
+        if os.environ.get("CI"):
+            raise
         pytest.skip(f"Modèle YuNet indisponible : {exc}")
 
 
