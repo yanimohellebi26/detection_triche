@@ -177,3 +177,7 @@ docs/
 ## Technologies
 
 `Python` · `FastAPI` · `OpenCV` (YuNet, ONNX) · `NumPy` · `React` · `Vite`
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Le modèle YuNet, téléchargé à l'exécution et non redistribué ici, est lui aussi sous licence MIT ([opencv/opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)).
