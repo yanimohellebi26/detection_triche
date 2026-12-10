@@ -1,0 +1,36 @@
+# Dépendances
+node_modules/
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Builds
+dist/
+build/
+
+# Données, modèles et vidéos utilisateur (jamais versionnés)
+data/
+dataset/
+models/
+*.pth
+*.pt
+*.onnx
+*.h5
+uploads/
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
