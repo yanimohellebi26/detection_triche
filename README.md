@@ -7,6 +7,10 @@ Application web qui analyse la vidéo d'un examen et **liste les passages à fai
 - **Backend** : Python, FastAPI, OpenCV (détecteur de visages YuNet).
 - **Frontend** : React + Vite — envoi de la vidéo, liste des passages horodatés, clic pour sauter au moment signalé.
 
+![Analyse image par image de la vidéo synthétique : visages détectés, repères et signal affiché en bandeau](docs/demo.gif)
+
+*Vidéo synthétique (aucune personne réelle) analysée à 5 images/s : cadre vert quand rien n'est signalé, orange avec le signal en bandeau sinon. Pour régénérer le GIF : `cd backend && python -m demo.make_gif ../docs/demo.gif`.*
+
 ## Démarrage rapide
 
 Prérequis : Python 3.12 ou 3.13, Node.js 20.19+ ou 22.12+.
@@ -66,6 +70,16 @@ Réponse (extrait) :
 Formats acceptés : `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, `.m4v` (200 Mo maximum). La vidéo est écrite dans un dossier temporaire puis supprimée dès la fin de l'analyse.
 
 ## Fonctionnement
+
+```mermaid
+flowchart LR
+    A["Vidéo envoyée<br/>POST /api/video/analyze"] --> B["Échantillonnage<br/>5 images/s"]
+    B --> C["YuNet (ONNX, CPU)<br/>visages + 5 repères"]
+    C --> D["Règles par image<br/>absent, plusieurs visages,<br/>trop proche, tête tournée"]
+    D --> E["Segments horodatés<br/>trous ≤ 0,5 s, durée ≥ 1 s"]
+    E --> F["Rapport JSON<br/>passages à revoir"]
+    F --> G["Surveillant humain<br/>visionne et décide"]
+```
 
 1. La vidéo est échantillonnée à 5 images par seconde.
 2. Chaque image est réduite à 320 px de côté puis passée au détecteur YuNet, qui renvoie les visages et cinq repères (yeux, nez, coins de la bouche).
@@ -153,9 +167,11 @@ backend/
 │   ├── face_detector.py       # YuNet : téléchargement vérifié, détection, repères
 │   └── video_analysis.py      # échantillonnage, règles, segments, annotation
 ├── demo/                      # vidéo synthétique, évaluation, GIF
-└── tests/
+└── tests/                     # pytest : règles, segments, pipeline, API
 frontend/
 └── src/                       # React : envoi, lecteur vidéo, passages horodatés
+docs/
+└── demo.gif                   # GIF du README (python -m demo.make_gif)
 ```
 
 ## Technologies
