@@ -92,6 +92,44 @@ python -m demo.synthetic_video demo/output/exam_synthetic.mp4   # génère la vi
 python -m demo.evaluate                                         # compare le résultat au scénario
 ```
 
+## Résultats mesurés
+
+Seule mesure disponible : le contrôle reproductible sur la vidéo synthétique (`python -m demo.evaluate`, 24 s, 120 images analysées à 5 images/s). Sortie obtenue :
+
+| Signal | Passage scénarisé | Segment trouvé | Précision (image) | Rappel (image) |
+|---|---|---|---|---|
+| Aucun visage détecté | 4,0 → 7,0 s | 4,0 → 7,0 s | 1,00 | 1,00 |
+| Tête tournée (droite puis gauche) | 10,0 → 13,0 s | 10,0 → 13,0 s | 1,00 | 1,00 |
+| Plusieurs visages | 15,0 → 18,0 s | 15,0 → 18,0 s | 1,00 | 1,00 |
+| Visage très proche de la caméra | 18,0 → 21,0 s | 18,0 → 21,0 s | 1,00 | 1,00 |
+
+**4 segments sur 4 retrouvés** (recouvrement temporel IoU ≥ 0,5), **0 fausse alerte** : aucune image signalée à tort, y compris pendant les 12 s de passages normaux.
+
+**Ce que ce résultat ne dit pas.** Le score est parfait parce que la vidéo est dessinée et que le visage a été réglé pour être reconnu par YuNet : c'est un test de non-régression de la chaîne complète (lecture, détection, règles, segmentation), pas une mesure de performance. **Aucune évaluation n'a été faite sur des vidéos d'examen réelles** — le dépôt ne contient aucun jeu de données annoté. La précision et le rappel en conditions réelles sont donc inconnus, et les seuils (`Settings`) ont été fixés à la main, sans calibration.
+
+## Limites et éthique
+
+### Limites techniques connues
+
+- **Tête tournée** : indicateur grossier (position du nez par rapport aux yeux), pas une estimation d'angle. Ni la tête baissée, ni le regard (yeux qui bougent sans la tête) ne sont détectés.
+- **Perte du visage** : faible éclairage, contre-jour, main devant le visage, masque, webcam de mauvaise qualité ou cadrage décentré peuvent produire « aucun visage détecté » alors que le candidat est présent.
+- **Plusieurs visages** : une photo, une affiche ou un écran montrant un visage dans le champ déclenche le signal.
+- **Visage très proche** : seuil fixe (50 % de la largeur de l'image), qui dépend du cadrage de chaque caméra.
+- **Périmètre** : image seule. Pas d'audio, pas d'analyse de l'écran, du téléphone ou des objets sur la table : bien des façons de tricher échappent entièrement à l'outil.
+
+### Faux positifs
+
+Un signal n'est pas une preuve. Boire, éternuer, s'étirer, regarder ailleurs pour réfléchir, un proche qui passe dans la pièce ou une coupure de lumière produisent des signaux sans aucune triche. Certains candidats risquent d'être signalés plus souvent que d'autres : personnes avec des mouvements involontaires, un trouble de l'attention ou un handicap moteur, candidats mal équipés ou mal éclairés. Les détecteurs de visages peuvent aussi échouer plus souvent selon la carnation, le port de lunettes ou d'un couvre-chef ; ces écarts **n'ont pas été mesurés** ici.
+
+C'est pourquoi l'outil ne rend aucun verdict : il ne fournit que des passages horodatés **à visionner par un humain**, qui décide seul (l'interface le rappelle sous chaque rapport). Il ne doit pas servir à sanctionner automatiquement, ni à classer des candidats selon leur nombre de signaux.
+
+### Vie privée
+
+- **Pas de reconnaissance faciale** : le système localise des visages, il ne cherche pas à savoir à qui ils appartiennent ; il ne fait pas non plus d'analyse des émotions.
+- **Aucune conservation** : la vidéo est écrite dans un dossier temporaire du serveur puis supprimée dès la fin de l'analyse ; le rapport ne contient que des horodatages et des compteurs, ni image ni coordonnées de visage.
+- **Aucun service tiers** : l'analyse tourne entièrement sur le serveur qui héberge l'API (seul le modèle YuNet est téléchargé, une fois).
+- **Cadre légal** : filmer des candidats est un traitement de données personnelles (RGPD : base légale, information des candidats, proportionnalité, droit à une intervention humaine face à une décision automatisée). Dans l'Union européenne, le règlement sur l'IA (AI Act) classe les systèmes destinés à détecter les comportements interdits des étudiants pendant les examens parmi les systèmes **à haut risque** (annexe III). Ce dépôt est un démonstrateur pédagogique ; un déploiement réel exigerait ces garanties, une évaluation sur données réelles et une mesure des biais.
+
 ## Tests
 
 ```bash
