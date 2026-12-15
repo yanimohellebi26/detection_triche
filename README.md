@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml)
 
+**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte : la vidéo synthétique et le rapport réellement produit par le backend, rejoués dans le navigateur ([mode relecture](#démo-en-ligne--mode-relecture)).
+
 Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
 - **Backend** : Python, FastAPI, OpenCV (détecteur de visages YuNet).
