@@ -1,10 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
-import { analyzeVideo } from '../services/api';
+import { useEffect, useState } from 'react';
+import { analyzeVideo, hasApi } from '../services/api';
+import { REPO_URL } from '../lib/links';
+import ReportView from './ReportView';
 
-function formatTime(seconds) {
-  const m = Math.floor(seconds / 60);
-  const s = (seconds % 60).toFixed(1).padStart(4, '0');
-  return `${m}:${s}`;
+function NoServer() {
+  return (
+    <div className="notice">
+      <p>
+        <strong>Cette démo en ligne n'héberge pas le serveur d'analyse.</strong> Aucune vidéo ne
+        peut donc y être envoyée : l'onglet « Exemple rejoué » montre le rapport que le backend a
+        réellement produit sur une vidéo synthétique.
+      </p>
+      <p>
+        Pour analyser vos propres vidéos, lancez le backend (FastAPI + OpenCV, sur CPU, sans clé
+        d'API) et ce frontend en local : voir le{' '}
+        <a href={`${REPO_URL}#démarrage-rapide`}>démarrage rapide du README</a>. La vidéo est
+        supprimée du serveur dès la fin de l'analyse.
+      </p>
+    </div>
+  );
 }
 
 export default function VideoUpload() {
@@ -13,7 +27,6 @@ export default function VideoUpload() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const videoRef = useRef(null);
 
   useEffect(() => {
     if (!file) return undefined;
@@ -21,6 +34,8 @@ export default function VideoUpload() {
     setVideoUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
+
+  if (!hasApi) return <NoServer />;
 
   const handleFile = (e) => {
     setFile(e.target.files[0] ?? null);
@@ -42,12 +57,6 @@ export default function VideoUpload() {
     }
   };
 
-  const seek = (seconds) => {
-    if (!videoRef.current) return;
-    videoRef.current.currentTime = seconds;
-    videoRef.current.play();
-  };
-
   return (
     <section>
       <form className="upload" onSubmit={handleSubmit}>
@@ -59,47 +68,14 @@ export default function VideoUpload() {
 
       {error && <p className="error">{error}</p>}
 
-      <div className="workspace">
-        {videoUrl && <video ref={videoRef} src={videoUrl} controls className="preview" />}
-
-        {report && (
-          <div className="report">
-            <dl className="stats">
-              <div>
-                <dt>Durée</dt>
-                <dd>{report.video.duration_s} s</dd>
-              </div>
-              <div>
-                <dt>Images analysées</dt>
-                <dd>{report.analyzed_frames}</dd>
-              </div>
-              <div>
-                <dt>Passages à revoir</dt>
-                <dd>{report.events.length}</dd>
-              </div>
-            </dl>
-
-            {report.events.length === 0 ? (
-              <p>Aucun passage signalé.</p>
-            ) : (
-              <ol className="events">
-                {report.events.map((ev) => (
-                  <li key={`${ev.type}-${ev.start_s}`}>
-                    <button type="button" onClick={() => seek(ev.start_s)}>
-                      {formatTime(ev.start_s)} → {formatTime(ev.end_s)}
-                    </button>
-                    <span className={`tag tag-${ev.type}`}>{ev.label}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <p className="note">
-              Ces signaux indiquent des passages à vérifier par un surveillant ; ils ne prouvent
-              pas une triche.
-            </p>
+      {videoUrl && report && <ReportView key={videoUrl} videoUrl={videoUrl} report={report} />}
+      {videoUrl && !report && (
+        <div className="workspace">
+          <div className="stage">
+            <video src={videoUrl} controls muted playsInline />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
