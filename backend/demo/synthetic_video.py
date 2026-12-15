@@ -188,11 +188,29 @@ def ground_truth() -> list[dict]:
     return segments
 
 
+# Débit du .webm (VP8, lisible par les navigateurs) : ≈ 0,9 Mo pour 24 s. Sans limite,
+# le bruit de capteur simulé porte le fichier à plus de 5 Mo.
+WEBM_BITRATE = 300_000
+
+
+def _open_writer(path: Path) -> cv2.VideoWriter:
+    if path.suffix.lower() == ".webm":
+        return cv2.VideoWriter(
+            str(path),
+            cv2.CAP_FFMPEG,
+            cv2.VideoWriter_fourcc(*"VP80"),
+            FPS,
+            (WIDTH, HEIGHT),
+            [cv2.VIDEOWRITER_PROP_BITRATE, WEBM_BITRATE],
+        )
+    return cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), FPS, (WIDTH, HEIGHT))
+
+
 def write_video(path: str | Path, seed: int = 0) -> list[dict]:
-    """Écrit la vidéo (MPEG-4, 480×360, 10 i/s) et renvoie la vérité terrain."""
+    """Écrit la vidéo (480×360, 10 i/s ; MPEG-4, ou VP8 si .webm) et renvoie la vérité terrain."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), FPS, (WIDTH, HEIGHT))
+    writer = _open_writer(path)
     if not writer.isOpened():
         raise RuntimeError(f"Impossible d'écrire {path}")
     rng = np.random.default_rng(seed)
@@ -204,7 +222,7 @@ def write_video(path: str | Path, seed: int = 0) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("output", type=Path, help="fichier .mp4 à écrire")
+    parser.add_argument("output", type=Path, help="fichier .mp4 (ou .webm) à écrire")
     args = parser.parse_args()
     truth = write_video(args.output)
     print(json.dumps({"video": str(args.output), "ground_truth": truth}, indent=2))

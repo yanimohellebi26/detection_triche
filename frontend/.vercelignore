@@ -1,0 +1,5 @@
+# Déploiement Vercel lancé depuis frontend/ : ni dépendances, ni build local, ni secrets.
+node_modules
+dist
+.env
+.env.*

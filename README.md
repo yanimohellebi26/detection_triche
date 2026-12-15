@@ -5,7 +5,7 @@
 Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
 - **Backend** : Python, FastAPI, OpenCV (détecteur de visages YuNet).
-- **Frontend** : React + Vite — envoi de la vidéo, liste des passages horodatés, clic pour sauter au moment signalé.
+- **Frontend** : React + Vite — envoi de la vidéo, frise et liste des passages horodatés, clic pour sauter au moment signalé ; exemple rejoué sans serveur pour la démo en ligne.
 
 ![Analyse image par image de la vidéo synthétique : visages détectés, repères et signal affiché en bandeau](docs/demo.gif)
 
@@ -36,7 +36,7 @@ Variables d'environnement utiles :
 |---|---|---|
 | `FACE_MODEL_PATH` | chemin du modèle YuNet | `~/.cache/detection_triche/face_detection_yunet_2023mar.onnx` |
 | `CORS_ORIGINS` (backend) | origines autorisées, séparées par des virgules | `http://localhost:3000,http://127.0.0.1:3000` |
-| `VITE_API_URL` (frontend) | adresse de l'API | `http://127.0.0.1:8000` |
+| `VITE_API_URL` (frontend) | adresse de l'API | `http://127.0.0.1:8000` avec `npm run dev` ; aucune dans un build de production (`npm run build`), qui n'offre alors que l'exemple rejoué |
 
 ### Dépendances Python
 
@@ -104,7 +104,14 @@ Pour vérifier le pipeline sans filmer personne, [`backend/demo/synthetic_video.
 cd backend
 python -m demo.synthetic_video demo/output/exam_synthetic.mp4   # génère la vidéo
 python -m demo.evaluate                                         # compare le résultat au scénario
+python -m demo.export_replay ../frontend/public/demo            # fichiers de la démo en ligne
 ```
+
+### Démo en ligne : mode relecture
+
+La démo hébergée est un site statique, sans serveur d'analyse : on ne peut pas y envoyer de vidéo. L'onglet « Exemple rejoué » montre la vidéo synthétique (WebM, 880 Ko) avec le rapport que le backend a **réellement** produit pour elle, rejoué dans le navigateur : frise des passages signalés, liste cliquable, et visages détectés par YuNet incrustés sur la vidéo, image analysée par image analysée.
+
+Ces fichiers (`frontend/public/demo/exam_synthetic.webm` et `replay.json`) sont générés par `python -m demo.export_replay`, qui analyse le fichier `.webm` lui-même. Un test vérifie qu'une nouvelle génération redonne les mêmes passages que les fichiers publiés. Les coordonnées des visages ne figurent que dans ce fichier de démonstration : l'API, elle, n'en renvoie jamais.
 
 ## Résultats mesurés
 
@@ -149,13 +156,16 @@ C'est pourquoi l'outil ne rend aucun verdict : il ne fournit que des passages ho
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-python -m pytest                              # 19 tests : règles, segments, lecture vidéo, API
+python -m pytest                              # 22 tests : règles, segments, lecture vidéo, API, démo
 ruff check . && ruff format --check .         # lint et formatage
+
+cd ../frontend
+npm test                                      # 9 tests (Vitest) : frise, synchronisation, replay.json
 ```
 
-Les tests unitaires (règles par image, regroupement en segments, structure du rapport) utilisent un détecteur factice et tournent hors ligne. Les tests de bout en bout (détecteur YuNet réel, vidéo synthétique, API `POST /api/video/analyze`) téléchargent le modèle au premier lancement ; sans réseau, ils sont ignorés plutôt qu'en échec (sauf en intégration continue, où l'absence du modèle est une erreur).
+Les tests unitaires (règles par image, regroupement en segments, structure du rapport) utilisent un détecteur factice et tournent hors ligne. Les tests de bout en bout (détecteur YuNet réel, vidéo synthétique, API `POST /api/video/analyze`, régénération de la démo) téléchargent le modèle au premier lancement ; sans réseau, ils sont ignorés plutôt qu'en échec (sauf en intégration continue, où l'absence du modèle est une erreur).
 
-L'intégration continue ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance le lint et les tests du backend sous Python 3.12 et 3.13, puis le build du frontend, à chaque push et pull request.
+L'intégration continue ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance le lint et les tests du backend sous Python 3.12 et 3.13, puis les tests et le build du frontend, à chaque push et pull request.
 
 ## Structure
 
@@ -166,10 +176,11 @@ backend/
 ├── services/
 │   ├── face_detector.py       # YuNet : téléchargement vérifié, détection, repères
 │   └── video_analysis.py      # échantillonnage, règles, segments, annotation
-├── demo/                      # vidéo synthétique, évaluation, GIF
-└── tests/                     # pytest : règles, segments, pipeline, API
+├── demo/                      # vidéo synthétique, évaluation, GIF, fichiers de la démo en ligne
+└── tests/                     # pytest : règles, segments, pipeline, API, démo
 frontend/
-└── src/                       # React : envoi, lecteur vidéo, passages horodatés
+├── public/demo/               # vidéo synthétique (WebM) et rapport rejoué (replay.json)
+└── src/                       # React : exemple rejoué, envoi, lecteur, frise, passages horodatés
 docs/
 └── demo.gif                   # GIF du README (python -m demo.make_gif)
 ```
