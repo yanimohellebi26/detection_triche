@@ -42,13 +42,19 @@ class VideoReadError(ValueError):
     """La vidéo ne peut pas être ouverte ou ne contient aucune image."""
 
 
+class InsufficientFramesError(VideoReadError):
+    """Trop peu d'images analysées pour la durée : un rapport serait trompeur."""
+
+
 @dataclass(frozen=True)
 class Settings:
     analysis_fps: float = 5.0  # images analysées par seconde de vidéo
     close_ratio: float = 0.5  # largeur du visage / largeur de l'image (seuil d'origine du projet)
-    yaw_threshold: float = 0.3  # |décalage du nez| en écarts inter-yeux
+    # |décalage du nez| en écarts inter-yeux ; calibré par demo.evaluate_head_pose
+    yaw_threshold: float = 0.41
     min_event_s: float = 1.0  # durée minimale d'un segment signalé
     max_gap_s: float = 0.5  # trou toléré à l'intérieur d'un segment
+    min_coverage: float = 0.2  # part minimale des images attendues, sinon erreur explicite
 
 
 @dataclass
@@ -74,6 +80,36 @@ def frame_events(faces: list[Face], frame_width: int, settings: Settings) -> lis
     return events
 
 
+DEFAULT_FPS = 25.0
+MAX_PLAUSIBLE_FPS = 240.0
+ROUNDING_S = 0.002  # les conteneurs arrondissent souvent les horodatages à la milliseconde
+
+
+class FrameClock:
+    """Temps de chaque image, en secondes depuis la première.
+
+    L'horodatage du fichier fait foi, car la cadence annoncée est fausse pour les
+    vidéos à cadence variable (webcam, navigateur). S'il manque ou n'avance pas,
+    l'image est placée une période après la précédente, à la cadence annoncée si
+    elle est plausible, sinon à 25 images/s.
+    """
+
+    def __init__(self, declared_fps: float) -> None:
+        plausible = math.isfinite(declared_fps) and 0 < declared_fps <= MAX_PLAUSIBLE_FPS
+        self.period = 1 / (declared_fps if plausible else DEFAULT_FPS)
+        self._origin: float | None = None
+        self._time = 0.0
+
+    def tick(self, raw_ms: float) -> float:
+        raw = raw_ms / 1000 if math.isfinite(raw_ms) else 0.0
+        if self._origin is None:
+            self._origin = raw
+            return self._time
+        elapsed = raw - self._origin
+        self._time = elapsed if elapsed > self._time else self._time + self.period
+        return self._time
+
+
 def iter_frames(
     path: str | Path,
     detector: FaceDetector,
@@ -82,38 +118,58 @@ def iter_frames(
 ) -> Iterator[tuple[FrameResult, np.ndarray]]:
     """Parcourt la vidéo et renvoie, pour chaque image analysée, son résultat et l'image.
 
-    Si ``info`` est fourni, il est complété avec ``fps``, ``step``, ``width``,
-    ``height`` et, une fois la lecture terminée, ``frames`` (images lues).
+    Les images retenues sont les plus proches des instants 0, 1/analysis_fps,
+    2/analysis_fps, etc., d'après leur horodatage réel. Si ``info`` est fourni, il est
+    complété avec ``width``, ``height`` et, une fois la lecture terminée, ``frames``
+    (images lues), ``fps`` et ``duration_s``.
     """
     info = {} if info is None else info
     capture = cv2.VideoCapture(str(path))
     if not capture.isOpened():
         raise VideoReadError(f"Impossible d'ouvrir la vidéo : {path}")
-    fps = capture.get(cv2.CAP_PROP_FPS)
-    if not fps or math.isnan(fps) or fps <= 0:
-        fps = 25.0
-    step = max(1, round(fps / settings.analysis_fps))
-    info.update(fps=fps, step=step)
-    index = 0
+    declared_fps = capture.get(cv2.CAP_PROP_FPS)
+    clock = FrameClock(declared_fps)
+    period = 1 / settings.analysis_fps
+    times: list[float] = []
+    target = 0  # numéro du prochain instant à analyser
     try:
         while capture.grab():
-            if index % step == 0:
-                ok, frame = capture.retrieve()
-                if not ok:
-                    break
-                faces = detector.detect(frame)
-                result = FrameResult(
-                    index=index,
-                    time_s=index / fps,
-                    faces=faces,
-                    events=frame_events(faces, frame.shape[1], settings),
-                )
-                info.update(width=frame.shape[1], height=frame.shape[0])
-                yield result, frame
-            index += 1
+            time_s = clock.tick(capture.get(cv2.CAP_PROP_POS_MSEC))
+            half_step = (time_s - times[-1]) / 2 if times else 0.0
+            times.append(time_s)
+            # L'image suivante serait plus loin de l'instant visé : c'est celle-ci qu'on garde.
+            if time_s + half_step <= target * period - 1e-6:
+                continue
+            ok, frame = capture.retrieve()
+            if not ok:
+                break
+            target = max(target, round(time_s / period)) + 1
+            faces = detector.detect(frame)
+            result = FrameResult(
+                index=len(times) - 1,
+                time_s=time_s,
+                faces=faces,
+                events=frame_events(faces, frame.shape[1], settings),
+            )
+            info.update(width=frame.shape[1], height=frame.shape[0])
+            yield result, frame
     finally:
-        info["frames"] = index
+        info.update(frames=len(times), **_timing(times, clock.period))
+        # Durée annoncée par le fichier (absente ou négative dans certains WebM).
+        announced = capture.get(cv2.CAP_PROP_FRAME_COUNT) / declared_fps if declared_fps > 0 else 0
+        info["announced_s"] = announced if math.isfinite(announced) else 0.0
         capture.release()
+
+
+def _timing(times: list[float], declared_period: float) -> dict:
+    """Durée (dernière image comprise) et cadence moyenne mesurées sur les images lues."""
+    if len(times) < 2:
+        return {"duration_s": declared_period, "fps": 1 / declared_period}
+    duration = times[-1] + float(np.median(np.diff(times)))
+    fps = len(times) / duration
+    if math.isclose(fps * declared_period, 1, rel_tol=0.01):
+        fps = 1 / declared_period  # cadence fixe : on garde la valeur exacte du fichier
+    return {"duration_s": duration, "fps": fps}
 
 
 def build_segments(
@@ -127,11 +183,11 @@ def build_segments(
             continue
         start = previous = times[0]
         for t in [*times[1:], None]:
-            if t is not None and t - previous - sample_period_s <= settings.max_gap_s + 1e-9:
+            if t is not None and t - previous - sample_period_s <= settings.max_gap_s + ROUNDING_S:
                 previous = t
                 continue
             end = previous + sample_period_s
-            if end - start >= settings.min_event_s - 1e-9:
+            if end - start >= settings.min_event_s - ROUNDING_S:
                 segments.append(
                     {
                         "type": event,
@@ -159,13 +215,23 @@ def analyze_video(
     if not results:
         raise VideoReadError(f"Aucune image lisible dans la vidéo : {path}")
 
-    fps, step = info["fps"], info["step"]
-    events = build_segments(results, step / fps, settings)
+    duration = info["duration_s"]
+    # Un fichier tronqué annonce une durée plus longue que ce qui a pu être lu.
+    expected_s = max(duration, info["announced_s"])
+    if len(results) < settings.min_coverage * settings.analysis_fps * expected_s:
+        raise InsufficientFramesError(
+            f"Seulement {len(results)} images analysées pour {expected_s:.0f} s de vidéo : "
+            "trop peu pour établir un rapport. Le fichier est peut-être endommagé ou "
+            "enregistré à une cadence trop faible."
+        )
+    # Une vidéo plus lente que la cadence d'analyse est échantillonnée à sa propre cadence.
+    spacing = float(np.median(np.diff([r.time_s for r in results]))) if len(results) > 1 else 0.0
+    events = build_segments(results, max(spacing, 1 / settings.analysis_fps), settings)
     return {
         "video": {
             "frames": info["frames"],
-            "fps": round(fps, 3),
-            "duration_s": round(info["frames"] / fps, 2),
+            "fps": round(info["fps"], 3),
+            "duration_s": round(duration, 2),
             "width": info["width"],
             "height": info["height"],
         },

@@ -13,7 +13,7 @@ Présentez-vous brièvement : votre parcours, vos compétences, vos motivations 
 
 ## 💡 Ce que je souhaite apporter au projet
 
-Expliquez ce que vous souhaitez développer/améliorer (ex : modèle d’analyse audio, UI web, tests, documentation...).
+Expliquez ce que vous souhaitez développer/améliorer (ex : évaluation sur d’autres images, UI web, tests, documentation...).
 
 ## 🛠️ Technologies que je maîtrise (cochez) :
 

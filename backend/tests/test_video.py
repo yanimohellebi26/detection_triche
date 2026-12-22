@@ -68,7 +68,11 @@ def test_turned_head_is_flagged_on_largest_face_only():
     turned_small = make_face(x=500, width=40, nose_offset=15)
     frontal_large = make_face(x=100, width=120)
     assert "head_turned" not in frame_events([turned_small, frontal_large], 640, SETTINGS)
-    assert frame_events([make_face(nose_offset=-12)], 640, SETTINGS) == ["head_turned"]
+
+
+def test_head_turned_threshold():
+    assert frame_events([make_face(nose_offset=-13)], 640, SETTINGS) == ["head_turned"]  # 0,43
+    assert frame_events([make_face(nose_offset=-12)], 640, SETTINGS) == []  # 0,40
 
 
 # --- Regroupement en segments ----------------------------------------------

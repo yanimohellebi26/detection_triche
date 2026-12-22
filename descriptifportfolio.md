@@ -1,42 +1,35 @@
-# Academic Cheating Detection System
+# Exam Proctoring Assistant (video)
 
 ## Tagline
-Video and audio analysis system for detecting suspicious behaviour during exams using computer vision and ML.
+Lists the passages of an exam video that a human proctor should review.
 
 ## Description
-A full-stack surveillance assistance system that analyzes exam footage to detect potential cheating behavior. Uses OpenCV for frame-by-frame video analysis and a separate audio anomaly detection pipeline. Features a React frontend for uploading footage and browsing flagged timestamps, with a FastAPI backend orchestrated via Docker Compose.
+A FastAPI and React application that analyses a recorded exam video and returns timestamped passages: candidate out of frame, several faces, face very close to the camera, head turned. Faces are found with OpenCV's YuNet detector, then simple per-frame rules are merged into segments. The proctor watches each passage and decides; the tool gives no verdict.
 
 ## Motivation
-Assisting human invigilators by automating the tedious task of reviewing hours of exam footage — flagging suspicious moments for human review rather than requiring constant attention.
+Reviewing hours of exam footage is tedious. The tool points to the moments worth a look, and leaves the judgement to a person.
 
 ## Tech Stack
-- **Backend**: Python, FastAPI, OpenCV, NumPy
+- **Backend**: Python, FastAPI, OpenCV (YuNet, ONNX, on CPU), NumPy
 - **Frontend**: React, Vite
-- **AI/ML**: Computer vision (OpenCV), Audio anomaly detection
-- **DevOps**: Docker Compose
+- **Tests and CI**: pytest, Vitest, Ruff, GitHub Actions
+- **Demo hosting**: Vercel (static site)
 
 ## Key Features
-- Video upload with real-time frame-by-frame analysis using OpenCV
-- Audio-based anomaly detection pipeline
-- Modular backend with separate routers for video and audio analysis
-- React frontend for uploading footage and browsing flagged timestamps
-- Docker Compose for full-stack orchestration
+- Video upload and analysis at 5 frames per second, including variable frame rate files
+- Per-frame rules on faces and landmarks, merged into timestamped segments
+- Timeline and clickable list of passages in the video player
+- Online demo that replays the report produced for a synthetic video, without a server
+- Reproducible checks: a synthetic video with a known scenario, and an evaluation on the Pointing'04 head pose photos
 
-## Skills Demonstrated
-- Computer vision with OpenCV
-- Full-stack development (React + FastAPI)
-- Audio signal processing
-- Docker containerization and orchestration
-- Real-time video processing pipeline
+## Limits
+- Images only: no sound, screen, phone or object analysis
+- Head rotation is a rough indicator, weak below 45 degrees; gaze and lowered heads are not detected
+- Never evaluated on real exam footage
 
 ## Category
-`AI/ML` · `Computer Vision` · `Full-Stack` · `EdTech`
-
-## Status
-In Progress
-
-## Complexity
-⭐⭐⭐⭐⭐ Advanced
+`Computer Vision` · `Full-Stack` · `EdTech`
 
 ## Links
+- Demo: https://detection-triche.vercel.app
 - GitHub: https://github.com/yanimohellebi26/detection_triche

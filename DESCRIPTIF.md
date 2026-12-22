@@ -1,21 +1,24 @@
-# Video-Based Exam Cheating Detection
+# Exam Proctoring Assistant (video)
 
 ## Description
 
-A video surveillance system that automatically flags suspicious behaviour during written exams. A camera feed is processed in real time to detect anomalies — unusual head movements, out-of-seat activity, or irregular attention patterns — and logs potential cheating events for review.
-
-## What it brings
-
-Academic integrity systems today rely heavily on human invigilators. This project explores how computer vision can assist by handling the continuous monitoring task, flagging only the moments that warrant human attention — reducing fatigue and increasing consistency.
+A web application that analyses the recording of an exam and lists the timestamped passages a human proctor should review: candidate out of frame, several faces, face very close to the camera, head turned. It never concludes that someone cheated.
 
 ## How it works
 
-The Python backend uses OpenCV to process the video stream frame by frame. Motion detection identifies activity zones, and behavioural filters isolate patterns that deviate from expected exam behaviour. A React frontend allows uploading recorded exam footage and browsing flagged timestamps. The architecture is modular, with audio analysis planned as a future extension.
+1. The FastAPI backend samples the uploaded video at 5 frames per second, using each frame's own timestamp.
+2. OpenCV's YuNet detector (ONNX, on CPU) returns the faces and five landmarks for each frame.
+3. Simple rules turn faces and landmarks into per-frame signals, which are merged into timestamped segments.
+4. The React frontend shows the video, a timeline and the list of passages; a click jumps to the passage.
+
+The video is deleted from the server when the analysis ends. There is no face recognition.
 
 ## Status
 
-🔄 Core detection functional — audio module in development.
+Working locally. The [online demo](https://detection-triche.vercel.app) replays, in the browser, the report the backend produced for a synthetic video; it does not accept uploads.
 
-## Tech Stack
+The head-turned rule was calibrated and tested on the Pointing'04 head pose photos (laboratory images). It has not been evaluated on real exam footage. Results, limits and ethics are in the [README](README.md).
 
-`Python` · `OpenCV` · `React` · `Vite` · `JavaScript`
+## Tech stack
+
+`Python` · `FastAPI` · `OpenCV` (YuNet, ONNX) · `NumPy` · `React` · `Vite`

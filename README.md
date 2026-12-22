@@ -69,7 +69,7 @@ Réponse (extrait) :
 }
 ```
 
-Formats acceptés : `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, `.m4v` (200 Mo maximum). La vidéo est écrite dans un dossier temporaire puis supprimée dès la fin de l'analyse.
+Formats acceptés : `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, `.m4v` (200 Mo maximum). Si moins d'une image par seconde a pu être analysée en moyenne (fichier endommagé ou cadence trop faible), l'API renvoie une erreur 422 explicite au lieu d'un rapport vide. La vidéo est écrite dans un dossier temporaire puis supprimée dès la fin de l'analyse.
 
 ## Fonctionnement
 
@@ -83,8 +83,8 @@ flowchart LR
     F --> G["Surveillant humain<br/>visionne et décide"]
 ```
 
-1. La vidéo est échantillonnée à 5 images par seconde.
-2. Chaque image est réduite à 320 px de côté puis passée au détecteur YuNet, qui renvoie les visages et cinq repères (yeux, nez, coins de la bouche).
+1. La vidéo est échantillonnée à 5 images par seconde d'après l'horodatage réel de chaque image, ce qui convient aussi aux vidéos à cadence variable (webcam, navigateur). Si l'horodatage manque, la cadence annoncée par le fichier est utilisée.
+2. Chaque image est réduite à 640 px sur son plus grand côté puis passée au détecteur YuNet, qui renvoie les visages et cinq repères (yeux, nez, coins de la bouche). Si aucun visage n'est trouvé, une seconde passe à 320 px rattrape les visages qui remplissent l'image.
 3. Des règles simples produisent des signaux par image :
 
    | Signal | Règle |
@@ -92,11 +92,11 @@ flowchart LR
    | Aucun visage détecté | aucun visage dans l'image |
    | Plusieurs visages | au moins deux visages |
    | Visage très proche de la caméra | largeur du visage > 50 % de la largeur de l'image |
-   | Tête tournée | décalage horizontal du nez par rapport au milieu des yeux > 0,3 écart inter-yeux |
+   | Tête tournée | décalage horizontal du nez par rapport au milieu des yeux > 0,41 écart inter-yeux |
 
 4. Les images signalées consécutives sont regroupées en segments horodatés (trous de 0,5 s tolérés, segments de moins de 1 s ignorés).
 
-Les seuils sont regroupés dans `Settings` ([`backend/services/video_analysis.py`](backend/services/video_analysis.py)).
+Les seuils sont regroupés dans `Settings` ([`backend/services/video_analysis.py`](backend/services/video_analysis.py)). Celui de la tête tournée et la taille d'analyse sont justifiés par l'[évaluation sur Pointing'04](#images-réelles--base-pointing04) ; les autres ont été fixés à la main.
 
 ## Vidéo de démonstration synthétique
 
@@ -117,27 +117,70 @@ Ces fichiers (`frontend/public/demo/exam_synthetic.webm` et `replay.json`) sont 
 
 ## Résultats mesurés
 
-Seule mesure disponible : le contrôle reproductible sur la vidéo synthétique (`python -m demo.evaluate`, 24 s, 120 images analysées à 5 images/s). Sortie obtenue :
+### Images réelles : base Pointing'04
+
+La détection et la règle « tête tournée » sont évaluées sur la base [Pointing'04](http://crowley-coutaz.fr/Head%20Pose%20Image%20Database.html) : 15 personnes, 2 790 photos dont l'angle de la tête est connu.
+
+```bash
+cd backend
+python -m demo.evaluate_head_pose --json ../docs/evaluation_pointing04.json
+```
+
+La commande télécharge l'archive (28,5 Mo, empreinte SHA-256 vérifiée) dans `~/.cache/detection_triche/` et écrit le rapport versionné [`docs/evaluation_pointing04.json`](docs/evaluation_pointing04.json), d'où viennent les chiffres ci-dessous. Les images ne sont pas redistribuées ici.
+
+**Protocole.** Une tête est « tournée » à partir de 45° d'angle horizontal, « non tournée » jusqu'à 30°. Le seuil est choisi sur les 8 personnes de numéro impair (exactitude équilibrée maximale), puis mesuré sur les 7 autres, pour une inclinaison verticale de 30° au plus.
+
+| Réglage, sur les 7 personnes de test (910 images) | Précision | Rappel | Spécificité |
+|---|---|---|---|
+| Ancien : 320 px, seuil 0,30 fixé à la main | 0,89 | 0,99 | 0,80 |
+| **Retenu : 640 px puis 320 px, seuil 0,41 calibré** | **0,96** | **0,96** | **0,94** |
+
+Part des images de test où le signal se lève, avec le réglage retenu :
+
+| Angle horizontal | 0° | 15° | 30° | 45° | 60° | 75° | 90° |
+|---|---|---|---|---|---|---|---|
+| Signal « tête tournée » | 0 % | 1 % | 14 % | 85 % | 100 % | 99 % | 99 % |
+
+Si l'on veut signaler dès 30°, le rappel tombe à 0,79 : une tête tournée de 30° passe le plus souvent inaperçue. D'une personne à l'autre, la spécificité va de 0,86 à 1,00.
+
+**Visages détectés.** Sur les 15 personnes, un visage est trouvé dans toutes les images jusqu'à 60° d'inclinaison verticale, et dans 83 % des images à 90° (tête complètement baissée ou levée).
+
+**Taille minimale du visage.** Ces photos cadrent le visage de près. L'effet de la distance est donc mesuré à part, avec les 30 photos de face réduites ou agrandies puis collées dans une image unie de 1280×720 :
+
+| Largeur du visage | 20 px | 28 px | 32 px | 40 px | 48 px | 64 px | 80 à 800 px | 960 px |
+|---|---|---|---|---|---|---|---|---|
+| Analyse à 320 px | 0 % | 0 % | 0 % | 43 % | 83 % | 97 % | 100 % | 100 % |
+| Analyse à 640 px | 53 % | 83 % | 100 % | 100 % | 100 % | 100 % | 100 % | 73 % |
+| **640 px puis 320 px (retenu)** | 53 % | 83 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+
+Une deuxième personne en arrière-plan dont le visage fait moins de 32 px de large peut donc encore être manquée.
+
+**Ce que ces résultats ne disent pas.** Ce sont des photos de laboratoire : fond neutre, une seule personne, pose tenue, angles répartis uniformément. Ce ne sont pas des images d'examen. La précision dépend de la fréquence des têtes tournées et sera plus basse si elles sont rares. L'éclairage, le flou de mouvement, les webcams et les écarts selon la carnation ou les lunettes ne sont pas mesurés. **Aucune évaluation n'a été faite sur des vidéos d'examen réelles.**
+
+Citation demandée par les auteurs de la base : N. Gourier, D. Hall, J. L. Crowley, *Estimating Face Orientation from Robust Detection of Salient Facial Features*, Proceedings of Pointing 2004, ICPR, International Workshop on Visual Observation of Deictic Gestures, Cambridge, UK.
+
+### Vidéo synthétique : contrôle de la chaîne complète
+
+`python -m demo.evaluate` compare le rapport au scénario de la vidéo dessinée (24 s, 120 images analysées à 5 images/s) :
 
 | Signal | Passage scénarisé | Segment trouvé | Précision (image) | Rappel (image) |
 |---|---|---|---|---|
 | Aucun visage détecté | 4,0 → 7,0 s | 4,0 → 7,0 s | 1,00 | 1,00 |
-| Tête tournée (droite puis gauche) | 10,0 → 13,0 s | 10,0 → 13,0 s | 1,00 | 1,00 |
+| Tête tournée (droite puis gauche) | 10,0 → 13,0 s | 10,0 → 13,0 s | 1,00 | 0,93 |
 | Plusieurs visages | 15,0 → 18,0 s | 15,0 → 18,0 s | 1,00 | 1,00 |
 | Visage très proche de la caméra | 18,0 → 21,0 s | 18,0 → 21,0 s | 1,00 | 1,00 |
 
-**4 segments sur 4 retrouvés** (recouvrement temporel IoU ≥ 0,5), **0 fausse alerte** : aucune image signalée à tort, y compris pendant les 12 s de passages normaux.
-
-**Ce que ce résultat ne dit pas.** Le score est parfait parce que la vidéo est dessinée et que le visage a été réglé pour être reconnu par YuNet : c'est un test de non-régression de la chaîne complète (lecture, détection, règles, segmentation), pas une mesure de performance. **Aucune évaluation n'a été faite sur des vidéos d'examen réelles** — le dépôt ne contient aucun jeu de données annoté. La précision et le rappel en conditions réelles sont donc inconnus, et les seuils (`Settings`) ont été fixés à la main, sans calibration.
+**4 segments sur 4 retrouvés** (recouvrement temporel IoU ≥ 0,5), **0 fausse alerte**. Le visage est dessiné et réglé pour être reconnu par YuNet : c'est un test de non-régression (lecture, détection, règles, segmentation), pas une mesure de performance.
 
 ## Limites et éthique
 
 ### Limites techniques connues
 
-- **Tête tournée** : indicateur grossier (position du nez par rapport aux yeux), pas une estimation d'angle. Ni la tête baissée, ni le regard (yeux qui bougent sans la tête) ne sont détectés.
+- **Tête tournée** : indicateur grossier (position du nez par rapport aux yeux), pas une estimation d'angle ; peu sensible en dessous de 45°. Ni la tête baissée, ni le regard (yeux qui bougent sans la tête) ne sont détectés.
 - **Perte du visage** : faible éclairage, contre-jour, main devant le visage, masque, webcam de mauvaise qualité ou cadrage décentré peuvent produire « aucun visage détecté » alors que le candidat est présent.
-- **Plusieurs visages** : une photo, une affiche ou un écran montrant un visage dans le champ déclenche le signal.
+- **Plusieurs visages** : un visage de moins de 32 px de large dans une image 1280×720 peut être manqué ; à l'inverse, une photo, une affiche ou un écran montrant un visage dans le champ déclenche le signal.
 - **Visage très proche** : seuil fixe (50 % de la largeur de l'image), qui dépend du cadrage de chaque caméra.
+- **Vidéos à cadence variable** : la correction est testée sur un WebM aux horodatages décalés artificiellement, pas sur un véritable enregistrement de navigateur. Une longue coupure au milieu d'une vidéo par ailleurs normale n'est pas signalée.
 - **Périmètre** : image seule. Pas d'audio, pas d'analyse de l'écran, du téléphone ou des objets sur la table : bien des façons de tricher échappent entièrement à l'outil.
 
 ### Faux positifs
@@ -158,7 +201,7 @@ C'est pourquoi l'outil ne rend aucun verdict : il ne fournit que des passages ho
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-python -m pytest                              # 22 tests : règles, segments, lecture vidéo, API, démo
+python -m pytest                              # 39 tests : règles, segments, lecture vidéo, API, démo, évaluation
 ruff check . && ruff format --check .         # lint et formatage
 
 cd ../frontend
@@ -178,13 +221,14 @@ backend/
 ├── services/
 │   ├── face_detector.py       # YuNet : téléchargement vérifié, détection, repères
 │   └── video_analysis.py      # échantillonnage, règles, segments, annotation
-├── demo/                      # vidéo synthétique, évaluation, GIF, fichiers de la démo en ligne
+├── demo/                      # vidéo synthétique, évaluations, GIF, fichiers de la démo en ligne
 └── tests/                     # pytest : règles, segments, pipeline, API, démo
 frontend/
 ├── public/demo/               # vidéo synthétique (WebM) et rapport rejoué (replay.json)
 └── src/                       # React : exemple rejoué, envoi, lecteur, frise, passages horodatés
 docs/
-└── demo.gif                   # GIF du README (python -m demo.make_gif)
+├── demo.gif                   # GIF du README (python -m demo.make_gif)
+└── evaluation_pointing04.json # rapport de python -m demo.evaluate_head_pose
 ```
 
 ## Technologies

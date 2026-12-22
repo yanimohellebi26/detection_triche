@@ -92,8 +92,11 @@ class YuNetFaceDetector:
     """Enveloppe de ``cv2.FaceDetectorYN``. Une instance par fil d'exécution.
 
     L'image est réduite à ``max_side`` pixels sur son plus grand côté avant la
-    détection : c'est plus rapide et les visages très proches de la caméra sont
-    mieux détectés. Les coordonnées renvoyées sont celles de l'image d'origine.
+    détection. À 640, un visage de face est retrouvé dès 32 px de large dans une image
+    1280x720, contre 64 px à 320 (``docs/evaluation_pointing04.json``). En contrepartie,
+    un visage qui remplit l'image peut être manqué : si rien n'est trouvé, une seconde
+    passe est faite à ``fallback_side`` (``None`` pour la désactiver). Les coordonnées
+    renvoyées sont celles de l'image d'origine.
     """
 
     def __init__(
@@ -101,17 +104,25 @@ class YuNetFaceDetector:
         path: Path | None = None,
         score_threshold: float = 0.6,
         nms_threshold: float = 0.3,
-        max_side: int = 320,
+        max_side: int = 640,
+        fallback_side: int | None = 320,
     ) -> None:
-        self._max_side = max_side
+        self.max_side = max_side
+        self.fallback_side = fallback_side
         self._input_size = (max_side, max_side)
         self._detector = cv2.FaceDetectorYN.create(
             str(ensure_model(path)), "", self._input_size, score_threshold, nms_threshold, 5000
         )
 
     def detect(self, frame: np.ndarray) -> list[Face]:
+        faces = self._detect_at(frame, self.max_side)
+        if not faces and self.fallback_side and max(frame.shape[:2]) > self.fallback_side:
+            faces = self._detect_at(frame, self.fallback_side)
+        return faces
+
+    def _detect_at(self, frame: np.ndarray, max_side: int) -> list[Face]:
         height, width = frame.shape[:2]
-        scale = min(1.0, self._max_side / max(height, width))
+        scale = min(1.0, max_side / max(height, width))
         if scale < 1.0:
             width, height = round(width * scale), round(height * scale)
             frame = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)

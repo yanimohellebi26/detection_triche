@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from services.video_analysis import VideoReadError, analyze_video
+from services.video_analysis import InsufficientFramesError, VideoReadError, analyze_video
 
 router = APIRouter()
 
@@ -41,5 +41,7 @@ def analyze(file: Annotated[UploadFile, File(description="Vidéo de l'examen")])
                 out.write(chunk)
         try:
             return analyze_video(video_path)
+        except InsufficientFramesError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except VideoReadError as exc:
             raise HTTPException(status_code=400, detail="Vidéo illisible.") from exc
