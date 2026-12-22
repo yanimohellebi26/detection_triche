@@ -136,7 +136,7 @@ def test_api_explains_the_insufficient_frames_error(monkeypatch):
 # --- Horloge ------------------------------------------------------------------
 
 
-def test_clock_follows_real_timestamps_from_the_first_frame():
+def test_clock_follows_file_timestamps_from_the_first_frame():
     clock = FrameClock(1000.0)
     assert [clock.tick(ms) for ms in (500, 620, 700)] == pytest.approx([0.0, 0.12, 0.2])
 
