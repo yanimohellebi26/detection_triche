@@ -69,7 +69,7 @@ Réponse (extrait) :
 }
 ```
 
-Formats acceptés : `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, `.m4v` (200 Mo maximum). La vidéo est écrite dans un dossier temporaire puis supprimée dès la fin de l'analyse.
+Formats acceptés : `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, `.m4v` (200 Mo maximum). Si moins d'une image par seconde a pu être analysée en moyenne (fichier endommagé ou cadence trop faible), l'API renvoie une erreur 422 explicite au lieu d'un rapport vide. La vidéo est écrite dans un dossier temporaire puis supprimée dès la fin de l'analyse.
 
 ## Fonctionnement
 
@@ -83,7 +83,7 @@ flowchart LR
     F --> G["Surveillant humain<br/>visionne et décide"]
 ```
 
-1. La vidéo est échantillonnée à 5 images par seconde.
+1. La vidéo est échantillonnée à 5 images par seconde d'après l'horodatage réel de chaque image, ce qui convient aussi aux vidéos à cadence variable (webcam, navigateur). Si l'horodatage manque, la cadence annoncée par le fichier est utilisée.
 2. Chaque image est réduite à 640 px sur son plus grand côté puis passée au détecteur YuNet, qui renvoie les visages et cinq repères (yeux, nez, coins de la bouche). Si aucun visage n'est trouvé, une seconde passe à 320 px rattrape les visages qui remplissent l'image.
 3. Des règles simples produisent des signaux par image :
 
@@ -180,6 +180,7 @@ Citation demandée par les auteurs de la base : N. Gourier, D. Hall, J. L. Crowl
 - **Perte du visage** : faible éclairage, contre-jour, main devant le visage, masque, webcam de mauvaise qualité ou cadrage décentré peuvent produire « aucun visage détecté » alors que le candidat est présent.
 - **Plusieurs visages** : un visage de moins de 32 px de large dans une image 1280×720 peut être manqué ; à l'inverse, une photo, une affiche ou un écran montrant un visage dans le champ déclenche le signal.
 - **Visage très proche** : seuil fixe (50 % de la largeur de l'image), qui dépend du cadrage de chaque caméra.
+- **Vidéos à cadence variable** : la correction est testée sur un WebM aux horodatages décalés artificiellement, pas sur un véritable enregistrement de navigateur. Une longue coupure au milieu d'une vidéo par ailleurs normale n'est pas signalée.
 - **Périmètre** : image seule. Pas d'audio, pas d'analyse de l'écran, du téléphone ou des objets sur la table : bien des façons de tricher échappent entièrement à l'outil.
 
 ### Faux positifs
@@ -200,7 +201,7 @@ C'est pourquoi l'outil ne rend aucun verdict : il ne fournit que des passages ho
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-python -m pytest                              # 29 tests : règles, segments, lecture vidéo, API, démo, évaluation
+python -m pytest                              # 39 tests : règles, segments, lecture vidéo, API, démo, évaluation
 ruff check . && ruff format --check .         # lint et formatage
 
 cd ../frontend
