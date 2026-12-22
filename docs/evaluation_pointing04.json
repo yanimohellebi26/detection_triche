@@ -1,0 +1,866 @@
+{
+  "generated_by": "python -m demo.evaluate_head_pose",
+  "database": {
+    "name": "Pointing'04 Head Pose Image Database",
+    "citation": "N. Gourier, D. Hall, J. L. Crowley, Estimating Face Orientation from Robust Detection of Salient Facial Features, Proceedings of Pointing 2004, ICPR, International Workshop on Visual Observation of Deictic Gestures, Cambridge, UK",
+    "archive_sha256": "5629cb428f38c65ba0220f480ea53ba859f56fbfc5a34e7396a981f0485ed209",
+    "images": 2790,
+    "persons": 15
+  },
+  "protocol": {
+    "turned_min_abs_pan_deg": 45,
+    "not_turned_max_abs_pan_deg": 30,
+    "max_abs_tilt_deg": 30,
+    "calibration_persons": "impaires",
+    "test_persons": "paires",
+    "criterion": "balanced_accuracy"
+  },
+  "configs": {
+    "320": {
+      "calibrated_threshold": 0.37,
+      "calibration": {
+        "tp": 601,
+        "fp": 39,
+        "fn": 39,
+        "tn": 361,
+        "precision": 0.9391,
+        "recall": 0.9391,
+        "specificity": 0.9025,
+        "balanced_accuracy": 0.9208
+      },
+      "test": {
+        "tp": 545,
+        "fp": 32,
+        "fn": 15,
+        "tn": 318,
+        "precision": 0.9445,
+        "recall": 0.9732,
+        "specificity": 0.9086,
+        "balanced_accuracy": 0.9409
+      },
+      "test_at_0.30": {
+        "tp": 557,
+        "fp": 69,
+        "fn": 3,
+        "tn": 281,
+        "precision": 0.8898,
+        "recall": 0.9946,
+        "specificity": 0.8029,
+        "balanced_accuracy": 0.8987
+      },
+      "test_if_turned_from_30_deg": {
+        "tp": 575,
+        "fp": 2,
+        "fn": 125,
+        "tn": 208,
+        "precision": 0.9965,
+        "recall": 0.8214,
+        "specificity": 0.9905,
+        "balanced_accuracy": 0.906
+      },
+      "test_by_person": {
+        "2": {
+          "tp": 77,
+          "fp": 3,
+          "fn": 3,
+          "tn": 47,
+          "precision": 0.9625,
+          "recall": 0.9625,
+          "specificity": 0.94,
+          "balanced_accuracy": 0.9512
+        },
+        "4": {
+          "tp": 79,
+          "fp": 5,
+          "fn": 1,
+          "tn": 45,
+          "precision": 0.9405,
+          "recall": 0.9875,
+          "specificity": 0.9,
+          "balanced_accuracy": 0.9438
+        },
+        "6": {
+          "tp": 80,
+          "fp": 1,
+          "fn": 0,
+          "tn": 49,
+          "precision": 0.9877,
+          "recall": 1.0,
+          "specificity": 0.98,
+          "balanced_accuracy": 0.99
+        },
+        "8": {
+          "tp": 77,
+          "fp": 1,
+          "fn": 3,
+          "tn": 49,
+          "precision": 0.9872,
+          "recall": 0.9625,
+          "specificity": 0.98,
+          "balanced_accuracy": 0.9712
+        },
+        "10": {
+          "tp": 77,
+          "fp": 7,
+          "fn": 3,
+          "tn": 43,
+          "precision": 0.9167,
+          "recall": 0.9625,
+          "specificity": 0.86,
+          "balanced_accuracy": 0.9113
+        },
+        "12": {
+          "tp": 80,
+          "fp": 9,
+          "fn": 0,
+          "tn": 41,
+          "precision": 0.8989,
+          "recall": 1.0,
+          "specificity": 0.82,
+          "balanced_accuracy": 0.91
+        },
+        "14": {
+          "tp": 75,
+          "fp": 6,
+          "fn": 5,
+          "tn": 44,
+          "precision": 0.9259,
+          "recall": 0.9375,
+          "specificity": 0.88,
+          "balanced_accuracy": 0.9087
+        }
+      },
+      "test_by_abs_pan": {
+        "0": {
+          "images": 70,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "15": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0143
+        },
+        "30": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.2143
+        },
+        "45": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9071
+        },
+        "60": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "75": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "90": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9857
+        }
+      },
+      "all_persons_by_abs_pan_at_0.30": {
+        "0": {
+          "images": 150,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "15": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.05
+        },
+        "30": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.4233
+        },
+        "45": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9667
+        },
+        "60": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "75": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "90": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9967
+        }
+      },
+      "all_persons_by_tilt": {
+        "-90": {
+          "images": 30,
+          "detected": 0.8,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "-60": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.4769
+        },
+        "-30": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6
+        },
+        "-15": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6026
+        },
+        "0": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6077
+        },
+        "15": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.641
+        },
+        "30": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6692
+        },
+        "60": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6179
+        },
+        "90": {
+          "images": 30,
+          "detected": 0.8333,
+          "several_faces": 0.1,
+          "signal": 0.0
+        }
+      },
+      "face_size_1280x720": {
+        "frontal_images": 30,
+        "detected_by_face_width_px": {
+          "16": 0.0,
+          "20": 0.0,
+          "24": 0.0,
+          "28": 0.0,
+          "32": 0.0,
+          "36": 0.2333,
+          "40": 0.4333,
+          "48": 0.8333,
+          "56": 0.8667,
+          "64": 0.9667,
+          "80": 1.0,
+          "120": 1.0,
+          "320": 1.0,
+          "480": 1.0,
+          "640": 1.0,
+          "800": 1.0,
+          "960": 1.0
+        },
+        "min_reliable_width_px": 64
+      }
+    },
+    "640": {
+      "calibrated_threshold": 0.41,
+      "calibration": {
+        "tp": 602,
+        "fp": 27,
+        "fn": 38,
+        "tn": 373,
+        "precision": 0.9571,
+        "recall": 0.9406,
+        "specificity": 0.9325,
+        "balanced_accuracy": 0.9365
+      },
+      "test": {
+        "tp": 535,
+        "fp": 21,
+        "fn": 25,
+        "tn": 329,
+        "precision": 0.9622,
+        "recall": 0.9554,
+        "specificity": 0.94,
+        "balanced_accuracy": 0.9477
+      },
+      "test_at_0.30": {
+        "tp": 555,
+        "fp": 76,
+        "fn": 5,
+        "tn": 274,
+        "precision": 0.8796,
+        "recall": 0.9911,
+        "specificity": 0.7829,
+        "balanced_accuracy": 0.887
+      },
+      "test_if_turned_from_30_deg": {
+        "tp": 555,
+        "fp": 1,
+        "fn": 145,
+        "tn": 209,
+        "precision": 0.9982,
+        "recall": 0.7929,
+        "specificity": 0.9952,
+        "balanced_accuracy": 0.8941
+      },
+      "test_by_person": {
+        "2": {
+          "tp": 77,
+          "fp": 2,
+          "fn": 3,
+          "tn": 48,
+          "precision": 0.9747,
+          "recall": 0.9625,
+          "specificity": 0.96,
+          "balanced_accuracy": 0.9612
+        },
+        "4": {
+          "tp": 77,
+          "fp": 5,
+          "fn": 3,
+          "tn": 45,
+          "precision": 0.939,
+          "recall": 0.9625,
+          "specificity": 0.9,
+          "balanced_accuracy": 0.9313
+        },
+        "6": {
+          "tp": 77,
+          "fp": 2,
+          "fn": 3,
+          "tn": 48,
+          "precision": 0.9747,
+          "recall": 0.9625,
+          "specificity": 0.96,
+          "balanced_accuracy": 0.9612
+        },
+        "8": {
+          "tp": 72,
+          "fp": 0,
+          "fn": 8,
+          "tn": 50,
+          "precision": 1.0,
+          "recall": 0.9,
+          "specificity": 1.0,
+          "balanced_accuracy": 0.95
+        },
+        "10": {
+          "tp": 76,
+          "fp": 3,
+          "fn": 4,
+          "tn": 47,
+          "precision": 0.962,
+          "recall": 0.95,
+          "specificity": 0.94,
+          "balanced_accuracy": 0.945
+        },
+        "12": {
+          "tp": 80,
+          "fp": 7,
+          "fn": 0,
+          "tn": 43,
+          "precision": 0.9195,
+          "recall": 1.0,
+          "specificity": 0.86,
+          "balanced_accuracy": 0.93
+        },
+        "14": {
+          "tp": 76,
+          "fp": 2,
+          "fn": 4,
+          "tn": 48,
+          "precision": 0.9744,
+          "recall": 0.95,
+          "specificity": 0.96,
+          "balanced_accuracy": 0.955
+        }
+      },
+      "test_by_abs_pan": {
+        "0": {
+          "images": 70,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "15": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0071
+        },
+        "30": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.1429
+        },
+        "45": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.85
+        },
+        "60": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "75": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9857
+        },
+        "90": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9857
+        }
+      },
+      "all_persons_by_abs_pan_at_0.30": {
+        "0": {
+          "images": 150,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "15": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0633
+        },
+        "30": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.44
+        },
+        "45": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9667
+        },
+        "60": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "75": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9967
+        },
+        "90": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9967
+        }
+      },
+      "all_persons_by_tilt": {
+        "-90": {
+          "images": 30,
+          "detected": 0.8,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "-60": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.4462
+        },
+        "-30": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.5769
+        },
+        "-15": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.5846
+        },
+        "0": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6051
+        },
+        "15": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6179
+        },
+        "30": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6538
+        },
+        "60": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0026,
+          "signal": 0.6308
+        },
+        "90": {
+          "images": 30,
+          "detected": 0.7333,
+          "several_faces": 0.0333,
+          "signal": 0.0
+        }
+      },
+      "face_size_1280x720": {
+        "frontal_images": 30,
+        "detected_by_face_width_px": {
+          "16": 0.0,
+          "20": 0.5333,
+          "24": 0.6667,
+          "28": 0.8333,
+          "32": 1.0,
+          "36": 1.0,
+          "40": 1.0,
+          "48": 1.0,
+          "56": 1.0,
+          "64": 1.0,
+          "80": 1.0,
+          "120": 1.0,
+          "320": 1.0,
+          "480": 1.0,
+          "640": 1.0,
+          "800": 1.0,
+          "960": 0.7333
+        },
+        "min_reliable_width_px": 32
+      }
+    },
+    "640+320": {
+      "calibrated_threshold": 0.41,
+      "calibration": {
+        "tp": 602,
+        "fp": 27,
+        "fn": 38,
+        "tn": 373,
+        "precision": 0.9571,
+        "recall": 0.9406,
+        "specificity": 0.9325,
+        "balanced_accuracy": 0.9365
+      },
+      "test": {
+        "tp": 535,
+        "fp": 21,
+        "fn": 25,
+        "tn": 329,
+        "precision": 0.9622,
+        "recall": 0.9554,
+        "specificity": 0.94,
+        "balanced_accuracy": 0.9477
+      },
+      "test_at_0.30": {
+        "tp": 555,
+        "fp": 76,
+        "fn": 5,
+        "tn": 274,
+        "precision": 0.8796,
+        "recall": 0.9911,
+        "specificity": 0.7829,
+        "balanced_accuracy": 0.887
+      },
+      "test_if_turned_from_30_deg": {
+        "tp": 555,
+        "fp": 1,
+        "fn": 145,
+        "tn": 209,
+        "precision": 0.9982,
+        "recall": 0.7929,
+        "specificity": 0.9952,
+        "balanced_accuracy": 0.8941
+      },
+      "test_by_person": {
+        "2": {
+          "tp": 77,
+          "fp": 2,
+          "fn": 3,
+          "tn": 48,
+          "precision": 0.9747,
+          "recall": 0.9625,
+          "specificity": 0.96,
+          "balanced_accuracy": 0.9612
+        },
+        "4": {
+          "tp": 77,
+          "fp": 5,
+          "fn": 3,
+          "tn": 45,
+          "precision": 0.939,
+          "recall": 0.9625,
+          "specificity": 0.9,
+          "balanced_accuracy": 0.9313
+        },
+        "6": {
+          "tp": 77,
+          "fp": 2,
+          "fn": 3,
+          "tn": 48,
+          "precision": 0.9747,
+          "recall": 0.9625,
+          "specificity": 0.96,
+          "balanced_accuracy": 0.9612
+        },
+        "8": {
+          "tp": 72,
+          "fp": 0,
+          "fn": 8,
+          "tn": 50,
+          "precision": 1.0,
+          "recall": 0.9,
+          "specificity": 1.0,
+          "balanced_accuracy": 0.95
+        },
+        "10": {
+          "tp": 76,
+          "fp": 3,
+          "fn": 4,
+          "tn": 47,
+          "precision": 0.962,
+          "recall": 0.95,
+          "specificity": 0.94,
+          "balanced_accuracy": 0.945
+        },
+        "12": {
+          "tp": 80,
+          "fp": 7,
+          "fn": 0,
+          "tn": 43,
+          "precision": 0.9195,
+          "recall": 1.0,
+          "specificity": 0.86,
+          "balanced_accuracy": 0.93
+        },
+        "14": {
+          "tp": 76,
+          "fp": 2,
+          "fn": 4,
+          "tn": 48,
+          "precision": 0.9744,
+          "recall": 0.95,
+          "specificity": 0.96,
+          "balanced_accuracy": 0.955
+        }
+      },
+      "test_by_abs_pan": {
+        "0": {
+          "images": 70,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "15": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0071
+        },
+        "30": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.1429
+        },
+        "45": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.85
+        },
+        "60": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "75": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9857
+        },
+        "90": {
+          "images": 140,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9857
+        }
+      },
+      "all_persons_by_abs_pan_at_0.30": {
+        "0": {
+          "images": 150,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "15": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.0633
+        },
+        "30": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.44
+        },
+        "45": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9667
+        },
+        "60": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 1.0
+        },
+        "75": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9967
+        },
+        "90": {
+          "images": 300,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.9967
+        }
+      },
+      "all_persons_by_tilt": {
+        "-90": {
+          "images": 30,
+          "detected": 0.8333,
+          "several_faces": 0.0,
+          "signal": 0.0
+        },
+        "-60": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.4462
+        },
+        "-30": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.5769
+        },
+        "-15": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.5846
+        },
+        "0": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6051
+        },
+        "15": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6179
+        },
+        "30": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0,
+          "signal": 0.6538
+        },
+        "60": {
+          "images": 390,
+          "detected": 1.0,
+          "several_faces": 0.0026,
+          "signal": 0.6308
+        },
+        "90": {
+          "images": 30,
+          "detected": 0.8333,
+          "several_faces": 0.0333,
+          "signal": 0.0
+        }
+      },
+      "face_size_1280x720": {
+        "frontal_images": 30,
+        "detected_by_face_width_px": {
+          "16": 0.0,
+          "20": 0.5333,
+          "24": 0.6667,
+          "28": 0.8333,
+          "32": 1.0,
+          "36": 1.0,
+          "40": 1.0,
+          "48": 1.0,
+          "56": 1.0,
+          "64": 1.0,
+          "80": 1.0,
+          "120": 1.0,
+          "320": 1.0,
+          "480": 1.0,
+          "640": 1.0,
+          "800": 1.0,
+          "960": 1.0
+        },
+        "min_reliable_width_px": 32
+      }
+    }
+  }
+}

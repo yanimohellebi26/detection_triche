@@ -46,7 +46,8 @@ class VideoReadError(ValueError):
 class Settings:
     analysis_fps: float = 5.0  # images analysées par seconde de vidéo
     close_ratio: float = 0.5  # largeur du visage / largeur de l'image (seuil d'origine du projet)
-    yaw_threshold: float = 0.3  # |décalage du nez| en écarts inter-yeux
+    # |décalage du nez| en écarts inter-yeux ; calibré par demo.evaluate_head_pose
+    yaw_threshold: float = 0.41
     min_event_s: float = 1.0  # durée minimale d'un segment signalé
     max_gap_s: float = 0.5  # trou toléré à l'intérieur d'un segment
 
