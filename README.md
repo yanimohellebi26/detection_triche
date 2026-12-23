@@ -2,12 +2,14 @@
 
 [![CI](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml)
 
-**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte : la vidéo synthétique et le rapport réellement produit par le backend, rejoués dans le navigateur ([mode relecture](#démo-en-ligne--mode-relecture)).
+**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte. Ouvrez une vidéo ou votre webcam : l'analyse tourne [dans le navigateur](#analyse-dans-le-navigateur), sans envoyer une seule image. Un exemple dessiné est déjà chargé.
 
 Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
 - **Backend** : Python, FastAPI, OpenCV (détecteur de visages YuNet).
-- **Frontend** : React + Vite — envoi de la vidéo, frise et liste des passages horodatés, clic pour sauter au moment signalé ; exemple rejoué sans serveur pour la démo en ligne.
+- **Frontend** : React + Vite, avec le même détecteur exécuté par ONNX Runtime Web. L'écran est un procès-verbal à remplir : vidéo, frise graduée en secondes, et pour chaque passage une décision (« rien à signaler » ou « à revoir ») et une note. Il s'imprime sur une page.
+
+![Le procès-verbal : vidéo à gauche, passages relevés et décisions à droite, frise graduée en dessous](docs/proces-verbal.png)
 
 ![Analyse image par image de la vidéo synthétique : visages détectés, repères et signal affiché en bandeau](docs/demo.gif)
 
@@ -38,7 +40,7 @@ Variables d'environnement utiles :
 |---|---|---|
 | `FACE_MODEL_PATH` | chemin du modèle YuNet | `~/.cache/detection_triche/face_detection_yunet_2023mar.onnx` |
 | `CORS_ORIGINS` (backend) | origines autorisées, séparées par des virgules | `http://localhost:3000,http://127.0.0.1:3000` |
-| `VITE_API_URL` (frontend) | adresse de l'API | `http://127.0.0.1:8000` avec `npm run dev` ; aucune dans un build de production (`npm run build`), qui n'offre alors que l'exemple rejoué |
+| `VITE_API_URL` (frontend) | adresse du serveur d'analyse, par exemple `http://127.0.0.1:8000` ; ajoute une case « Envoyer la vidéo à … » | aucune : l'interface analyse dans le navigateur et n'envoie jamais de vidéo |
 
 ### Dépendances Python
 
@@ -98,6 +100,40 @@ flowchart LR
 
 Les seuils sont regroupés dans `Settings` ([`backend/services/video_analysis.py`](backend/services/video_analysis.py)). Celui de la tête tournée et la taille d'analyse sont justifiés par l'[évaluation sur Pointing'04](#images-réelles--base-pointing04) ; les autres ont été fixés à la main.
 
+## Analyse dans le navigateur
+
+La démo est un site statique. Tout le calcul se fait sur l'appareil du visiteur, dans un Web Worker :
+
+1. [Mediabunny](https://mediabunny.dev) lit le fichier et WebCodecs décode les images avec leur horodatage réel.
+2. YuNet tourne dans ONNX Runtime Web (WebAssembly, un seul fil). Le décodage des 12 sorties et la suppression des doublons sont réécrits d'après OpenCV ([`yunet.js`](frontend/src/engine/yunet.js)).
+3. Les règles et le regroupement en passages reprennent ceux du backend, avec les mêmes seuils ([`rules.js`](frontend/src/engine/rules.js)).
+
+La webcam est enregistrée en mémoire (2 min au plus), puis analysée comme un fichier. La limite est de 10 min de vidéo. Il faut un navigateur avec WebCodecs ; seul Chrome a été testé. Les fichiers AVI ne sont lus que par le backend.
+
+**Rien ne quitte l'appareil.** Une fois le détecteur chargé, l'analyse fonctionne réseau coupé, et un test le vérifie. La démo envoie aussi un en-tête `Content-Security-Policy` qui interdit à la page de contacter un autre domaine que le sien ([`vercel.json`](frontend/vercel.json)). Les décisions et les notes restent dans le `localStorage` ; celles d'un enregistrement de webcam ne sont pas gardées.
+
+**Écart avec OpenCV**, sur deux vidéos de 120 images analysées ([`docs/ecart_navigateur.json`](docs/ecart_navigateur.json)) :
+
+| Vidéo | Images aux signaux identiques | Recouvrement des boîtes (IoU), médiane / minimum | Écart médian d'une boîte |
+|---|---|---|---|
+| Synthétique, 480×360 | 120 sur 120 | 0,994 / 0,906 | 0,3 px |
+| Photos de Pointing'04 agrandies en 1280×960 | 120 sur 120 | 0,994 / 0,915 | 1,6 px |
+
+```bash
+cd frontend
+npm run build && npm run test:browser        # Chrome doit être installé
+```
+
+La seconde vidéo montre de vraies personnes : elle se fabrique en local et n'est pas versionnée.
+
+```bash
+cd backend
+python -m demo.faces_video demo/output/visages.webm
+python -m demo.export_replay --video demo/output/visages.webm --json demo/output/visages.json
+cd ../frontend
+node e2e/run.mjs --video ../backend/demo/output/visages.webm --reference ../backend/demo/output/visages.json
+```
+
 ## Vidéo de démonstration synthétique
 
 Pour vérifier le pipeline sans filmer personne, [`backend/demo/synthetic_video.py`](backend/demo/synthetic_video.py) génère une vidéo de 24 s dont le « candidat » est un visage dessiné avec OpenCV, avec un scénario connu (absence, tête tournée, deuxième personne, visage proche).
@@ -109,9 +145,9 @@ python -m demo.evaluate                                         # compare le ré
 python -m demo.export_replay ../frontend/public/demo            # fichiers de la démo en ligne
 ```
 
-### Démo en ligne : mode relecture
+### L'exemple de la démo
 
-La démo hébergée est un site statique, sans serveur d'analyse : on ne peut pas y envoyer de vidéo. L'onglet « Exemple rejoué » montre la vidéo synthétique (WebM, 880 Ko) avec le rapport que le backend a **réellement** produit pour elle, rejoué dans le navigateur : frise des passages signalés, liste cliquable, et visages détectés par YuNet incrustés sur la vidéo, image analysée par image analysée.
+À l'ouverture, la démo montre la vidéo synthétique (WebM, 880 Ko) avec le rapport que le backend a produit pour elle. « Refaire l'analyse ici » relance l'analyse dans le navigateur, sur la même vidéo.
 
 Ces fichiers (`frontend/public/demo/exam_synthetic.webm` et `replay.json`) sont générés par `python -m demo.export_replay`, qui analyse le fichier `.webm` lui-même. Un test vérifie qu'une nouvelle génération redonne les mêmes passages que les fichiers publiés. Les coordonnées des visages ne figurent que dans ce fichier de démonstration : l'API, elle, n'en renvoie jamais.
 
@@ -180,7 +216,7 @@ Citation demandée par les auteurs de la base : N. Gourier, D. Hall, J. L. Crowl
 - **Perte du visage** : faible éclairage, contre-jour, main devant le visage, masque, webcam de mauvaise qualité ou cadrage décentré peuvent produire « aucun visage détecté » alors que le candidat est présent.
 - **Plusieurs visages** : un visage de moins de 32 px de large dans une image 1280×720 peut être manqué ; à l'inverse, une photo, une affiche ou un écran montrant un visage dans le champ déclenche le signal.
 - **Visage très proche** : seuil fixe (50 % de la largeur de l'image), qui dépend du cadrage de chaque caméra.
-- **Vidéos à cadence variable** : la correction est testée sur un WebM aux horodatages décalés artificiellement, pas sur un véritable enregistrement de navigateur. Une longue coupure au milieu d'une vidéo par ailleurs normale n'est pas signalée.
+- **Vidéos à cadence variable** : la correction est testée sur un WebM aux horodatages décalés artificiellement, et un enregistrement fait par Chrome avec une caméra simulée est relu correctement ; aucune vraie webcam n'a été testée. Une longue coupure au milieu d'une vidéo par ailleurs normale n'est pas signalée.
 - **Périmètre** : image seule. Pas d'audio, pas d'analyse de l'écran, du téléphone ou des objets sur la table : bien des façons de tricher échappent entièrement à l'outil.
 
 ### Faux positifs
@@ -192,8 +228,9 @@ C'est pourquoi l'outil ne rend aucun verdict : il ne fournit que des passages ho
 ### Vie privée
 
 - **Pas de reconnaissance faciale** : le système localise des visages, il ne cherche pas à savoir à qui ils appartiennent ; il ne fait pas non plus d'analyse des émotions.
-- **Aucune conservation** : la vidéo est écrite dans un dossier temporaire du serveur puis supprimée dès la fin de l'analyse ; le rapport ne contient que des horodatages et des compteurs, ni image ni coordonnées de visage.
-- **Aucun service tiers** : l'analyse tourne entièrement sur le serveur qui héberge l'API (seul le modèle YuNet est téléchargé, une fois).
+- **Dans le navigateur** : la vidéo ne quitte pas l'appareil.
+- **Avec le serveur, aucune conservation** : la vidéo est écrite dans un dossier temporaire du serveur puis supprimée dès la fin de l'analyse ; le rapport ne contient que des horodatages et des compteurs, ni image ni coordonnées de visage.
+- **Aucun service tiers** : l'analyse tourne dans le navigateur, ou sur le serveur qui héberge l'API (seul le modèle YuNet est téléchargé, une fois).
 - **Cadre légal** : filmer des candidats est un traitement de données personnelles (RGPD : base légale, information des candidats, proportionnalité, droit à une intervention humaine face à une décision automatisée). Dans l'Union européenne, le règlement sur l'IA (AI Act) classe les systèmes destinés à détecter les comportements interdits des étudiants pendant les examens parmi les systèmes **à haut risque** (annexe III). Ce dépôt est un démonstrateur pédagogique ; un déploiement réel exigerait ces garanties, une évaluation sur données réelles et une mesure des biais.
 
 ## Tests
@@ -205,12 +242,13 @@ python -m pytest                              # 39 tests : règles, segments, le
 ruff check . && ruff format --check .         # lint et formatage
 
 cd ../frontend
-npm test                                      # 9 tests (Vitest) : frise, synchronisation, replay.json
+npm test                                      # 30 tests (Vitest) : décodage YuNet, règles, frise, décisions
+npm run build && npm run test:browser         # 6 contrôles dans Chrome : analyse hors ligne, webcam, erreurs, clavier
 ```
 
 Les tests unitaires (règles par image, regroupement en segments, structure du rapport) utilisent un détecteur factice et tournent hors ligne. Les tests de bout en bout (détecteur YuNet réel, vidéo synthétique, API `POST /api/video/analyze`, régénération de la démo) téléchargent le modèle au premier lancement ; sans réseau, ils sont ignorés plutôt qu'en échec (sauf en intégration continue, où l'absence du modèle est une erreur).
 
-L'intégration continue ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance le lint et les tests du backend sous Python 3.12 et 3.13, puis les tests et le build du frontend, à chaque push et pull request.
+L'intégration continue ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance le lint et les tests du backend sous Python 3.12 et 3.13, puis les tests, le build et les contrôles dans Chrome du frontend, à chaque push et pull request.
 
 ## Structure
 
@@ -224,16 +262,20 @@ backend/
 ├── demo/                      # vidéo synthétique, évaluations, GIF, fichiers de la démo en ligne
 └── tests/                     # pytest : règles, segments, pipeline, API, démo
 frontend/
-├── public/demo/               # vidéo synthétique (WebM) et rapport rejoué (replay.json)
-└── src/                       # React : exemple rejoué, envoi, lecteur, frise, passages horodatés
+├── public/demo/               # vidéo synthétique (WebM) et rapport du backend (replay.json)
+├── scripts/fetch-model.mjs    # téléchargement vérifié de YuNet avant le build
+├── src/engine/                # analyse dans le navigateur : lecture, YuNet, règles, webcam
+├── src/components/            # React : lecteur, frise, passages, méthode
+└── e2e/                       # contrôles dans Chrome et écart avec OpenCV
 docs/
+├── ecart_navigateur.json      # écart entre le navigateur et OpenCV (npm run test:browser)
 ├── demo.gif                   # GIF du README (python -m demo.make_gif)
 └── evaluation_pointing04.json # rapport de python -m demo.evaluate_head_pose
 ```
 
 ## Technologies
 
-`Python` · `FastAPI` · `OpenCV` (YuNet, ONNX) · `NumPy` · `React` · `Vite`
+`Python` · `FastAPI` · `OpenCV` (YuNet, ONNX) · `NumPy` · `React` · `Vite` · `ONNX Runtime Web` · `WebCodecs`
 
 ## Licence
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EVENT_TYPES, eventLanes, formatTime, frameAt, isActive } from './report';
+import { EVENT_TYPES, formatTime, frameAt, isActive, rulerTicks, stackEvents } from './report';
 
 const replay = JSON.parse(
   readFileSync(new URL('../../public/demo/replay.json', import.meta.url), 'utf-8'),
@@ -8,22 +8,37 @@ const replay = JSON.parse(
 
 describe('formatTime', () => {
   it('affiche minutes et secondes au dixième', () => {
-    expect(formatTime(0)).toBe('0:00.0');
-    expect(formatTime(4)).toBe('0:04.0');
-    expect(formatTime(75.25)).toBe('1:15.3');
+    expect(formatTime(0)).toBe('0:00,0');
+    expect(formatTime(4)).toBe('0:04,0');
+    expect(formatTime(59.96)).toBe('1:00,0');
+    expect(formatTime(75.25)).toBe('1:15,3');
   });
 });
 
-describe('eventLanes', () => {
-  it('regroupe par type, dans l’ordre du backend, sans ligne vide', () => {
+describe('stackEvents', () => {
+  it('ne change de ligne que si deux passages se chevauchent', () => {
     const events = [
-      { type: 'head_turned', start_s: 1 },
-      { type: 'no_face', start_s: 5 },
-      { type: 'head_turned', start_s: 9 },
+      { start_s: 0, end_s: 3 },
+      { start_s: 2, end_s: 5 },
+      { start_s: 3, end_s: 4 },
     ];
-    const lanes = eventLanes(events);
-    expect(lanes.map((l) => l.type)).toEqual(['no_face', 'head_turned']);
-    expect(lanes[1].events.map((e) => e.start_s)).toEqual([1, 9]);
+    expect(stackEvents(events).map(({ row }) => row)).toEqual([0, 1, 0]);
+  });
+});
+
+describe('rulerTicks', () => {
+  it('gradue en secondes et chiffre un trait sur cinq', () => {
+    const ticks = rulerTicks(24);
+    expect(ticks).toHaveLength(25);
+    expect(ticks.filter((tick) => tick.major).map((tick) => tick.t)).toEqual([0, 5, 10, 15, 20]);
+  });
+
+  it('chiffre chaque seconde d’une vidéo très courte', () => {
+    expect(rulerTicks(2.7).filter((tick) => tick.major).map((tick) => tick.t)).toEqual([0, 1, 2]);
+  });
+
+  it('espace les chiffres sur une longue vidéo', () => {
+    expect(rulerTicks(600).filter((tick) => tick.major)).toHaveLength(11);
   });
 });
 

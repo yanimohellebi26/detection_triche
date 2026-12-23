@@ -1,0 +1,40 @@
+{
+  "video_synthetique": {
+    "chrome": "156.0.8078.79",
+    "images": 120,
+    "image_width": 480,
+    "same_face_count": 120,
+    "same_signals": 120,
+    "faces_compared": 120,
+    "faces_unmatched": 0,
+    "iou": {
+      "median": 0.994,
+      "p05": 0.93,
+      "min": 0.906
+    },
+    "box_gap_px": {
+      "median": 0.34,
+      "p95": 6.88,
+      "max": 14.84
+    }
+  },
+  "pointing04_1280x960": {
+    "chrome": "156.0.8078.79",
+    "images": 120,
+    "image_width": 1280,
+    "same_face_count": 120,
+    "same_signals": 120,
+    "faces_compared": 120,
+    "faces_unmatched": 0,
+    "iou": {
+      "median": 0.994,
+      "p05": 0.983,
+      "min": 0.915
+    },
+    "box_gap_px": {
+      "median": 1.6,
+      "p95": 4.77,
+      "max": 22.98
+    }
+  }
+}

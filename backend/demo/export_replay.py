@@ -14,6 +14,9 @@ L'analyse porte sur le fichier ``.webm`` lui-même : le rapport rejoué est celu
 de la vidéo affichée.
 
 Usage (depuis ``backend/``) : ``python -m demo.export_replay ../frontend/public/demo``
+
+``--video fichier --json sortie.json`` analyse une autre vidéo, pour comparer OpenCV à
+l'analyse faite dans le navigateur (``frontend/e2e/run.mjs``).
 """
 
 from __future__ import annotations
@@ -62,13 +65,11 @@ def export_replay(
     output_dir.mkdir(parents=True, exist_ok=True)
     video = output_dir / VIDEO_NAME
     truth = write_video(video)
-    frames = [frame_trace(result) for result, _frame in iter_frames(video, detector, settings)]
     replay = {
         "video": VIDEO_NAME,
         "generated_by": "python -m demo.export_replay",
         "ground_truth": truth,
-        "report": analyze_video(video, detector, settings),
-        "frames": frames,
+        **trace_video(video, detector, settings),
     }
     (output_dir / REPLAY_NAME).write_text(
         json.dumps(replay, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
@@ -76,10 +77,29 @@ def export_replay(
     return replay
 
 
+def trace_video(
+    video: Path, detector: FaceDetector | None = None, settings: Settings | None = None
+) -> dict:
+    """Rapport et détail image par image d'une vidéo existante."""
+    settings = settings or Settings()
+    detector = detector or YuNetFaceDetector()
+    return {
+        "report": analyze_video(video, detector, settings),
+        "frames": [frame_trace(result) for result, _ in iter_frames(video, detector, settings)],
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("output_dir", type=Path)
+    parser.add_argument("output_dir", type=Path, nargs="?")
+    parser.add_argument("--video", type=Path, help="analyser cette vidéo au lieu de l'exemple")
+    parser.add_argument("--json", type=Path, help="fichier à écrire avec --video")
     args = parser.parse_args()
+    if args.video and args.json:
+        args.json.write_text(json.dumps(trace_video(args.video)) + "\n", encoding="utf-8")
+        return
+    if not args.output_dir:
+        parser.error("indiquez un dossier de sortie, ou --video et --json")
     replay = export_replay(args.output_dir)
     report = replay["report"]
     video = args.output_dir / VIDEO_NAME
