@@ -1,0 +1,14 @@
+# Déploiement lancé depuis la racine du dépôt : seul frontend/ est utile, et jamais de secret.
+.env
+.env.*
+**/.env
+**/.env.*
+.venv
+.downloads
+.scratch
+.travail
+backend
+docs
+node_modules
+**/node_modules
+**/dist
