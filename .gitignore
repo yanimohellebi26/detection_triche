@@ -30,6 +30,8 @@ uploads/
 !.env.example
 
 # Fichiers de travail locaux (téléchargements, brouillons, sorties de démo)
+.travail/
+frontend/public/models/
 .downloads/
 .scratch/
 backend/demo/output/

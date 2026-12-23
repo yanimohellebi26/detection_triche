@@ -11,25 +11,39 @@ export const EVENT_LABELS = {
 };
 
 export const SHORT_LABELS = {
-  no_face: 'Absent',
+  no_face: 'Aucun visage',
   multiple_faces: 'Plusieurs visages',
-  face_too_close: 'Trop proche',
+  face_too_close: 'Visage très proche',
   head_turned: 'Tête tournée',
 };
 
 export function formatTime(seconds) {
-  const m = Math.floor(seconds / 60);
-  const s = (seconds % 60).toFixed(1).padStart(4, '0');
-  return `${m}:${s}`;
+  const tenths = Math.round(seconds * 10);
+  const s = ((tenths % 600) / 10).toFixed(1).padStart(4, '0').replace('.', ',');
+  return `${Math.floor(tenths / 600)}:${s}`;
 }
 
-// Une ligne de frise par type de signal présent dans le rapport, dans l'ordre de EVENT_TYPES.
-export function eventLanes(events) {
-  return EVENT_TYPES.map((type) => ({
-    type,
-    label: SHORT_LABELS[type],
-    events: events.filter((ev) => ev.type === type),
-  })).filter((lane) => lane.events.length > 0);
+// Répartit les passages sur autant de lignes qu'il en faut pour qu'aucun n'en cache un autre.
+export function stackEvents(events) {
+  const ends = [];
+  return events.map((event) => {
+    let row = ends.findIndex((end) => end <= event.start_s + 1e-6);
+    if (row === -1) row = ends.length;
+    ends[row] = event.end_s;
+    return { event, row };
+  });
+}
+
+// Graduations de la frise : un trait chiffré tous les `major`, cinq intervalles entre deux chiffres.
+export function rulerTicks(duration, maxLabels = 12) {
+  const steps = [...(duration <= 10 ? [1] : []), 5, 10, 15, 30, 60, 120, 300];
+  const major = steps.find((s) => duration / s <= maxLabels) ?? 600;
+  const minor = major / 5;
+  const ticks = [];
+  for (let i = 0; i * minor <= duration + 1e-6; i += 1) {
+    ticks.push({ t: i * minor, major: i % 5 === 0 });
+  }
+  return ticks;
 }
 
 // Segments [début, fin) qui contiennent l'instant t.

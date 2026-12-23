@@ -1,8 +1,6 @@
-// Adresse de l'API : VITE_API_URL si elle est définie ; sinon le backend local en
-// développement. Un build de production sans VITE_API_URL (la démo en ligne) n'a pas
-// de serveur d'analyse : seul l'exemple rejoué est disponible.
-export const API_URL =
-  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
+// Serveur d'analyse (backend/), facultatif : sans VITE_API_URL, l'interface ne propose que
+// l'analyse dans le navigateur et n'envoie jamais de vidéo.
+export const API_URL = import.meta.env.VITE_API_URL || '';
 
 export const hasApi = Boolean(API_URL);
 

@@ -1,20 +1,29 @@
 {
   "name": "detection-triche-frontend",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "model": "node scripts/fetch-model.mjs",
+    "predev": "npm run model",
     "dev": "vite",
+    "prebuild": "npm run model",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "pretest": "npm run model",
+    "test": "vitest run",
+    "test:browser": "node e2e/run.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "mediabunny": "^1.66.8",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.1",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
