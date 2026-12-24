@@ -15,7 +15,7 @@ The same analysis exists twice: in the browser (ONNX Runtime Web, WebCodecs), wh
 
 ## Status
 
-The [online demo](https://detection-triche.vercel.app) analyses a local video or a webcam recording in the browser. It opens on a synthetic video.
+The [online demo](https://detection-triche.vercel.app) analyses a local video or a webcam recording in the browser. It opens on an AI-generated scene (the people in it do not exist).
 
 The head-turned rule was calibrated and tested on the Pointing'04 head pose photos (laboratory images). It has not been evaluated on real exam footage. Results, limits and ethics are in the [README](README.md).
 
