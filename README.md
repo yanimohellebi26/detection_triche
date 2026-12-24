@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml)
 
-**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte. Ouvrez une vidéo ou votre webcam : l'analyse tourne [dans le navigateur](#analyse-dans-le-navigateur), sans envoyer une seule image. Un exemple dessiné est déjà chargé.
+**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte. Ouvrez une vidéo ou votre webcam : l'analyse tourne [dans le navigateur](#analyse-dans-le-navigateur), sans envoyer une seule image. Un exemple généré par IA est déjà chargé.
 
 Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
@@ -11,9 +11,9 @@ Application web qui analyse la vidéo d'un examen et **liste les passages à fai
 
 ![Le procès-verbal : vidéo à gauche, passages relevés et décisions à droite, frise graduée en dessous](docs/proces-verbal.png)
 
-![Analyse image par image de la vidéo synthétique : visages détectés, repères et signal affiché en bandeau](docs/demo.gif)
+![Analyse image par image de la vidéo d'exemple : visages détectés, repères et signal affiché en bandeau](docs/demo.gif)
 
-*Vidéo synthétique (aucune personne réelle) analysée à 5 images/s : cadre vert quand rien n'est signalé, orange avec le signal en bandeau sinon. Pour régénérer le GIF : `cd backend && python -m demo.make_gif ../docs/demo.gif`.*
+*Vidéo générée par IA (ces personnes n'existent pas) analysée à 5 images/s : cadre vert quand rien n'est signalé, orange avec le signal en bandeau sinon. Pour régénérer le GIF : `cd backend && python -m demo.make_gif ../docs/demo.gif`.*
 
 ## Démarrage rapide
 
@@ -142,14 +142,22 @@ Pour vérifier le pipeline sans filmer personne, [`backend/demo/synthetic_video.
 cd backend
 python -m demo.synthetic_video demo/output/exam_synthetic.mp4   # génère la vidéo
 python -m demo.evaluate                                         # compare le résultat au scénario
-python -m demo.export_replay ../frontend/public/demo            # fichiers de la démo en ligne
 ```
 
 ### L'exemple de la démo
 
-À l'ouverture, la démo montre la vidéo synthétique (WebM, 880 Ko) avec le rapport que le backend a produit pour elle. « Refaire l'analyse ici » relance l'analyse dans le navigateur, sur la même vidéo.
+À l'ouverture, la démo montre une vidéo de 20 s (WebM, 938 Ko) avec le rapport que le backend a produit pour elle. « Refaire l'analyse ici » relance l'analyse dans le navigateur, sur la même vidéo. L'étudiant et la deuxième personne n'existent pas : les scènes ont été générées avec Kling 3.0 Turbo, à partir d'une image de GPT Image 2.6, puis montées bout à bout.
 
-Ces fichiers (`frontend/public/demo/exam_synthetic.webm` et `replay.json`) sont générés par `python -m demo.export_replay`, qui analyse le fichier `.webm` lui-même. Un test vérifie qu'une nouvelle génération redonne les mêmes passages que les fichiers publiés. Les coordonnées des visages ne figurent que dans ce fichier de démonstration : l'API, elle, n'en renvoie jamais.
+| Scénario, relevé à l'œil | Passage trouvé |
+|---|---|
+| Se penche vers l'écran, sans remplir l'image (0 à 5 s) | aucun, le visage reste sous le seuil de 50 % |
+| Tête tournée, 7,0 à 10,5 s | 7,2 à 10,6 s |
+| Deuxième personne, 12,0 à 15,7 s | 12,2 à 15,8 s |
+| Quitte sa chaise, dès 16,7 s | 16,8 à 19,8 s |
+
+C'est une illustration, pas une évaluation : la mesure sur de vraies personnes est celle de Pointing'04, plus bas.
+
+`python -m demo.export_replay ../frontend/public/demo` analyse le fichier `.webm` et écrit `replay.json`. Un test vérifie qu'une nouvelle analyse redonne les mêmes passages. Les coordonnées des visages ne figurent que dans ce fichier de démonstration : l'API, elle, n'en renvoie jamais.
 
 ## Résultats mesurés
 
@@ -262,7 +270,7 @@ backend/
 ├── demo/                      # vidéo synthétique, évaluations, GIF, fichiers de la démo en ligne
 └── tests/                     # pytest : règles, segments, pipeline, API, démo
 frontend/
-├── public/demo/               # vidéo synthétique (WebM) et rapport du backend (replay.json)
+├── public/demo/               # vidéo d'exemple générée par IA (WebM) et rapport du backend (replay.json)
 ├── scripts/fetch-model.mjs    # téléchargement vérifié de YuNet avant le build
 ├── src/engine/                # analyse dans le navigateur : lecture, YuNet, règles, webcam
 ├── src/components/            # React : lecteur, frise, passages, méthode

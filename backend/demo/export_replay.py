@@ -1,17 +1,12 @@
-"""Fichiers de la démo en ligne (mode relecture).
+"""Rapport de l'exemple de la démo en ligne (mode relecture).
 
 La démo hébergée n'a pas de serveur d'analyse : elle rejoue le résultat que le
-backend a réellement produit sur la vidéo synthétique. Ce script régénère les
-deux fichiers que sert le frontend :
-
-- ``exam_synthetic.webm`` : la vidéo synthétique (VP9, lisible par les navigateurs) ;
-- ``replay.json`` : le rapport que renvoie ``POST /api/video/analyze`` pour cette
-  vidéo, le scénario prévu et, pour chaque image analysée, les visages et les
-  signaux trouvés (pour l'incrustation dans le lecteur ; l'API, elle, ne renvoie
-  aucune coordonnée de visage).
-
-L'analyse porte sur le fichier ``.webm`` lui-même : le rapport rejoué est celui
-de la vidéo affichée.
+backend a réellement produit sur ``exam_generated.webm``. Cette vidéo a été générée
+par un modèle (Kling 3.0 Turbo, à partir d'une image de GPT Image 2.6) : les
+personnes n'existent pas. Ce script l'analyse et écrit ``replay.json`` : le rapport
+que renvoie ``POST /api/video/analyze``, le scénario relevé à l'œil et, pour chaque
+image analysée, les visages et les signaux trouvés (pour l'incrustation dans le
+lecteur ; l'API, elle, ne renvoie aucune coordonnée de visage).
 
 Usage (depuis ``backend/``) : ``python -m demo.export_replay ../frontend/public/demo``
 
@@ -25,7 +20,6 @@ import argparse
 import json
 from pathlib import Path
 
-from demo.synthetic_video import write_video
 from services.face_detector import YuNetFaceDetector
 from services.video_analysis import (
     FaceDetector,
@@ -35,8 +29,15 @@ from services.video_analysis import (
     iter_frames,
 )
 
-VIDEO_NAME = "exam_synthetic.webm"
+VIDEO_NAME = "exam_generated.webm"
 REPLAY_NAME = "replay.json"
+
+# Relevé à l'œil sur les images de la vidéo, sans regarder le résultat du détecteur.
+SCENARIO = [
+    {"type": "head_turned", "start_s": 7.0, "end_s": 10.5},
+    {"type": "multiple_faces", "start_s": 12.0, "end_s": 15.7},
+    {"type": "no_face", "start_s": 16.7, "end_s": 19.7},
+]
 
 
 def frame_trace(result: FrameResult) -> dict:
@@ -59,17 +60,14 @@ def export_replay(
     detector: FaceDetector | None = None,
     settings: Settings | None = None,
 ) -> dict:
-    """Écrit la vidéo et ``replay.json`` dans ``output_dir`` ; renvoie le contenu du JSON."""
+    """Analyse la vidéo de ``output_dir`` et y écrit ``replay.json`` ; renvoie son contenu."""
     settings = settings or Settings()
     detector = detector or YuNetFaceDetector()
-    output_dir.mkdir(parents=True, exist_ok=True)
-    video = output_dir / VIDEO_NAME
-    truth = write_video(video)
     replay = {
         "video": VIDEO_NAME,
         "generated_by": "python -m demo.export_replay",
-        "ground_truth": truth,
-        **trace_video(video, detector, settings),
+        "ground_truth": SCENARIO,
+        **trace_video(output_dir / VIDEO_NAME, detector, settings),
     }
     (output_dir / REPLAY_NAME).write_text(
         json.dumps(replay, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"

@@ -33,7 +33,7 @@ export default function Ruler({ duration, events, decisions, time, onSeek, disab
             className={`mark hatch hatch-${event.type}`}
             data-verdict={decisions[passageId(event)]?.verdict ?? undefined}
             data-active={isActive(event, time) || undefined}
-            style={{ left: pct(event.start_s), width: pct(event.end_s - event.start_s), '--row': row }}
+            style={{ left: pct(event.start_s), width: pct(Math.min(event.end_s, duration) - event.start_s), '--row': row }}
             onClick={() => onSeek(event.start_s, { play: true })}
             disabled={disabled}
             title={`${event.label}, ${formatTime(event.start_s)} à ${formatTime(event.end_s)}`}

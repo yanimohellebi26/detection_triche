@@ -1,6 +1,7 @@
 """Tests des fichiers de la démo en ligne (mode relecture)."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -41,15 +42,17 @@ def test_published_replay_is_consistent():
     assert (PUBLISHED / replay["video"]).is_file()
     report = replay["report"]
     assert len(replay["frames"]) == report["analyzed_frames"]
-    assert segments(report) == [
-        (t["type"], t["start_s"], t["end_s"]) for t in replay["ground_truth"]
-    ]
+    truth = replay["ground_truth"]
+    assert [e["type"] for e in report["events"]] == [t["type"] for t in truth]
+    for event, expected in zip(report["events"], truth, strict=True):
+        assert event["start_s"] == pytest.approx(expected["start_s"], abs=0.4)
+        assert event["end_s"] == pytest.approx(expected["end_s"], abs=0.4)
 
 
 def test_export_reproduces_the_published_report(model_path, tmp_path):
-    """Régénérer la démo redonne les mêmes passages que le fichier publié."""
+    """Analyser de nouveau la vidéo publiée redonne les mêmes passages."""
+    shutil.copy(PUBLISHED / VIDEO_NAME, tmp_path)
     replay = export_replay(tmp_path, detector=YuNetFaceDetector(model_path))
-    assert (tmp_path / VIDEO_NAME).stat().st_size > 0
     written = json.loads((tmp_path / REPLAY_NAME).read_text(encoding="utf-8"))
     assert written == replay
     published = json.loads((PUBLISHED / REPLAY_NAME).read_text(encoding="utf-8"))

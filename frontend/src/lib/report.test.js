@@ -94,7 +94,10 @@ describe('replay.json (exemple rejoué)', () => {
   });
 
   it('retrouve le scénario prévu', () => {
-    const found = report.events.map(({ type, start_s, end_s }) => ({ type, start_s, end_s }));
-    expect(found).toEqual(truth);
+    expect(report.events.map((e) => e.type)).toEqual(truth.map((e) => e.type));
+    report.events.forEach((event, i) => {
+      expect(Math.abs(event.start_s - truth[i].start_s)).toBeLessThanOrEqual(0.4);
+      expect(Math.abs(event.end_s - truth[i].end_s)).toBeLessThanOrEqual(0.4);
+    });
   });
 });

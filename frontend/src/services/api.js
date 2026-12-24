@@ -24,7 +24,7 @@ export async function analyzeVideo(file) {
   return data;
 }
 
-// Exemple rejoué : rapport réellement produit par le backend sur la vidéo synthétique
+// Exemple rejoué : rapport réellement produit par le backend sur la vidéo d'exemple
 // (backend/demo/export_replay.py), servi en fichier statique.
 export async function loadReplay() {
   const base = `${import.meta.env.BASE_URL}demo/`;

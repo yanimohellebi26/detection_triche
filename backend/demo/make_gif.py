@@ -1,4 +1,4 @@
-"""GIF annoté du pipeline sur la vidéo synthétique, pour le README.
+"""GIF annoté du pipeline sur la vidéo d'exemple, pour le README.
 
 Usage (depuis ``backend/``) : ``python -m demo.make_gif ../docs/demo.gif``
 Nécessite Pillow (``requirements-dev.txt``).
@@ -7,29 +7,27 @@ Nécessite Pillow (``requirements-dev.txt``).
 from __future__ import annotations
 
 import argparse
-import tempfile
 from pathlib import Path
 
 import cv2
 from PIL import Image
 
-from demo.synthetic_video import write_video
+from demo.export_replay import VIDEO_NAME
 from services.face_detector import YuNetFaceDetector
 from services.video_analysis import Settings, annotate, iter_frames
+
+VIDEO = Path(__file__).resolve().parents[2] / "frontend/public/demo" / VIDEO_NAME
 
 
 def make_gif(output: Path, width: int = 360, fps: float = 5.0) -> int:
     settings = Settings(analysis_fps=fps)
     images = []
-    with tempfile.TemporaryDirectory() as tmp:
-        video = Path(tmp) / "exam_synthetic.mp4"
-        write_video(video)
-        for result, frame in iter_frames(video, YuNetFaceDetector(), settings):
-            frame = annotate(frame, result)
-            height = round(frame.shape[0] * width / frame.shape[1])
-            frame = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
-            rgb = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-            images.append(rgb.quantize(colors=64, method=Image.Quantize.MEDIANCUT))
+    for result, frame in iter_frames(VIDEO, YuNetFaceDetector(), settings):
+        frame = annotate(frame, result)
+        height = round(frame.shape[0] * width / frame.shape[1])
+        frame = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
+        rgb = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        images.append(rgb.quantize(colors=64, method=Image.Quantize.MEDIANCUT))
     output.parent.mkdir(parents=True, exist_ok=True)
     images[0].save(
         output,

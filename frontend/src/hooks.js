@@ -45,7 +45,7 @@ export function useRecording() {
         source: {
           kind: 'example',
           key: 'exemple',
-          name: 'Exemple dessiné',
+          name: 'Exemple généré par IA',
           url: replay.videoUrl,
           origin: 'server',
         },

@@ -234,8 +234,8 @@ export default function App() {
           {ready && isExample && (
             <span className="origin">
               {source.origin === 'server'
-                ? 'Visage dessiné, rapport enregistré par le serveur du projet.'
-                : 'Visage dessiné, analysé à l’instant par ce navigateur.'}{' '}
+                ? 'Personnes générées par IA, rapport enregistré par le serveur du projet.'
+                : 'Personnes générées par IA, analyse faite à l’instant par ce navigateur.'}{' '}
               <button
                 type="button"
                 className="link"

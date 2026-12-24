@@ -21,7 +21,7 @@ from services.video_analysis import (
     build_segments,
 )
 
-DEMO_VIDEO = Path(__file__).resolve().parents[2] / "frontend/public/demo/exam_synthetic.webm"
+DEMO_VIDEO = Path(__file__).resolve().parent / "exam_synthetic.webm"
 
 # Identifiants EBML/Matroska utiles
 SEGMENT, TRACKS, TRACK_ENTRY, CLUSTER, BLOCK_GROUP = (

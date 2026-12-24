@@ -26,7 +26,7 @@ const option = (name) => {
   const at = process.argv.indexOf(name);
   return at === -1 ? null : process.argv[at + 1];
 };
-const videoPath = option('--video') ?? join(root, 'public/demo/exam_synthetic.webm');
+const videoPath = option('--video') ?? join(root, 'public/demo/exam_generated.webm');
 const referencePath = option('--reference') ?? join(root, 'public/demo/replay.json');
 const reference = JSON.parse(await readFile(referencePath, 'utf-8'));
 const comparisonOnly = Boolean(option('--video'));
@@ -121,7 +121,7 @@ const tests = {
     if (option('--json')) {
       const path = option('--json');
       const results = JSON.parse(await readFile(path, 'utf-8').catch(() => '{}'));
-      results[option('--name') ?? 'video_synthetique'] = { chrome: browser.version(), ...gap };
+      results[option('--name') ?? 'video_exemple'] = { chrome: browser.version(), ...gap };
       await writeFile(path, `${JSON.stringify(results, null, 2)}\n`);
     }
 
@@ -136,10 +136,10 @@ const tests = {
 
   async 'l’exemple peut être rejoué puis analysé sur place'({ browser, url }) {
     const page = await openPage(browser, url);
-    assert.equal(await page.locator('.passage').count(), 4);
+    assert.equal(await page.locator('.passage').count(), 3);
     await page.getByRole('button', { name: "Refaire l'analyse ici" }).click();
     const { report: found } = await report(page, 1);
-    assert.equal(found.events.length, 4);
+    assert.equal(found.events.length, 3);
     assert.deepEqual(page.errors, []);
   },
 
@@ -152,7 +152,7 @@ const tests = {
     await page.keyboard.press('n');
     await page.keyboard.type('regarde à droite puis à gauche');
     await page.keyboard.press('Enter');
-    const summary = '4 passages relevés : 1 à revoir, 1 sans rien à signaler, 2 sans décision.';
+    const summary = '3 passages relevés : 1 à revoir, 1 sans rien à signaler, 1 sans décision.';
     assert.equal(await page.locator('.summary').innerText(), summary);
     await page.reload();
     await sheet(page, 'ready');
@@ -208,7 +208,7 @@ const tests = {
     await sheet(page, 'error');
     assert.match(await page.getByRole('alert').innerText(), /n'est pas une vidéo/);
 
-    const buffer = await stretched(await readFile(videoPath), 30);
+    const buffer = await stretched(await readFile(videoPath), 40);
     await open(page, { name: 'longue.webm', mimeType: 'video/webm', buffer });
     await page.getByRole('alert').filter({ hasText: 'la limite est de 10 min' }).waitFor();
   },
