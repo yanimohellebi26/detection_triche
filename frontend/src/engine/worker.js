@@ -68,6 +68,24 @@ async function openVideo(blob) {
 
 async function analyze(blob) {
   cancelled = false;
+  try {
+    return await read(blob);
+  } catch (error) {
+    if (error instanceof AnalysisError) throw error;
+  }
+  // Certains pilotes graphiques refusent une vidéo que le navigateur sait décoder sans eux.
+  try {
+    return await read(blob, { hardwareAcceleration: 'prefer-software' });
+  } catch (error) {
+    if (error instanceof AnalysisError) throw error;
+    throw new AnalysisError(
+      'unreadable',
+      `La lecture de la vidéo a échoué : le fichier est peut-être endommagé (${error.message}).`,
+    );
+  }
+}
+
+async function read(blob, decoding) {
   if (typeof VideoDecoder === 'undefined') {
     throw new AnalysisError(
       'browser',
@@ -89,7 +107,7 @@ async function analyze(blob) {
     const frames = [];
     let width = 0;
     let height = 0;
-    for await (const sample of new VideoSampleSink(track).samples()) {
+    for await (const sample of new VideoSampleSink(track, decoding).samples()) {
       try {
         if (cancelled) throw new AnalysisError('cancelled', 'Analyse interrompue.');
         const { time, selected } = sampler.next(sample.timestamp);
@@ -113,12 +131,6 @@ async function analyze(blob) {
     }
     const report = buildReport({ frames, times: sampler.times, width, height, announced });
     return { report, frames };
-  } catch (error) {
-    if (error instanceof AnalysisError) throw error;
-    throw new AnalysisError(
-      'unreadable',
-      `La lecture de la vidéo a échoué : le fichier est peut-être endommagé (${error.message}).`,
-    );
   } finally {
     input.dispose();
   }
