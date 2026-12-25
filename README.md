@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml)
 
-> **In English.** This tool helps a person review an exam video. It flags the moments when a head is turned, when no face is visible or when several faces are, and the invigilator decides. The analysis can run in the browser, so the video stays on the device. On photos of 7 people unseen during tuning, the turned-head rule has 0.96 precision and 0.96 recall. Those are laboratory photos, not exam footage: expect more errors in a real room. [Open the example report in English](https://detection-triche.vercel.app/en/).
+> **In English.** This tool helps a person review an exam video. It flags the moments when a head is turned, when no face is visible or when several faces are, and the invigilator decides. The analysis can run in the browser, so the video stays on the device. On photos of 7 people unseen during tuning, the turned-head rule has 0.96 precision and 0.96 recall. Those are laboratory photos, not exam footage: expect more errors in a real room. [Open the example report](https://detection-triche.vercel.app).
 
-**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte. Ouvrez une vidéo ou votre webcam : l'analyse tourne [dans le navigateur](#analyse-dans-le-navigateur), sans envoyer une seule image. Un exemple généré par IA est déjà chargé. La page existe aussi [en anglais](https://detection-triche.vercel.app/en/) ; changer de langue garde la vidéo ouverte, son analyse et les décisions.
+**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte. Ouvrez une vidéo ou votre webcam : l'analyse tourne [dans le navigateur](#analyse-dans-le-navigateur), sans envoyer une seule image. Un exemple généré par IA est déjà chargé.
 
 Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
