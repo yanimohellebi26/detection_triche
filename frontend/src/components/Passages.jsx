@@ -1,9 +1,14 @@
 import { useRef } from 'react';
-import { formatTime, isActive } from '../lib/report';
+import { useLanguage } from '../lib/language';
 import { VERDICTS, passageId } from '../lib/minutes';
+import { isActive } from '../lib/report';
 
 function Passage({ event, decision, active, disabled, onSeek, onDecide }) {
+  const { t } = useLanguage();
   const id = passageId(event);
+  const label = t.events[event.type];
+  const start = t.time(event.start_s);
+  const end = t.time(event.end_s);
   const noteRef = useRef(null);
   const choose = (verdict) =>
     onDecide(id, { verdict: decision.verdict === verdict ? null : verdict });
@@ -14,9 +19,9 @@ function Passage({ event, decision, active, disabled, onSeek, onDecide }) {
     const actions = {
       ArrowDown: () => row.nextElementSibling?.querySelector('.passage-time').focus(),
       ArrowUp: () => row.previousElementSibling?.querySelector('.passage-time').focus(),
-      s: () => choose('clear'),
-      r: () => choose('review'),
-      n: () => noteRef.current.focus(),
+      [t.shortcuts.clear]: () => choose('clear'),
+      [t.shortcuts.review]: () => choose('review'),
+      [t.shortcuts.note]: () => noteRef.current.focus(),
     };
     const action = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!action) return;
@@ -32,26 +37,26 @@ function Passage({ event, decision, active, disabled, onSeek, onDecide }) {
         onClick={() => onSeek(event.start_s, { play: true })}
         onKeyDown={handleKey}
         disabled={disabled}
-        aria-label={`Lire de ${formatTime(event.start_s)} à ${formatTime(event.end_s)} : ${event.label}`}
+        aria-label={t.playPassage(label, start, end)}
       >
-        {formatTime(event.start_s)} à {formatTime(event.end_s)}
+        {t.range(start, end)}
       </button>
       <span className="passage-label">
         <i className={`swatch hatch hatch-${event.type}`} aria-hidden="true" />
-        {event.label}
+        {label}
       </span>
       <fieldset className="verdict" disabled={disabled}>
-        <legend className="hidden">Décision pour {event.label}</legend>
+        <legend className="hidden">{t.verdictFor(label)}</legend>
         {VERDICTS.map((verdict) => (
-          <label key={verdict.id} data-choice={verdict.id}>
+          <label key={verdict} data-choice={verdict}>
             <input
               type="radio"
               name={`verdict-${id}`}
-              checked={decision.verdict === verdict.id}
-              onChange={() => onDecide(id, { verdict: verdict.id })}
-              onClick={() => decision.verdict === verdict.id && onDecide(id, { verdict: null })}
+              checked={decision.verdict === verdict}
+              onChange={() => onDecide(id, { verdict })}
+              onClick={() => decision.verdict === verdict && onDecide(id, { verdict: null })}
             />
-            {verdict.label}
+            {t.verdicts[verdict]}
           </label>
         ))}
       </fieldset>
@@ -60,7 +65,7 @@ function Passage({ event, decision, active, disabled, onSeek, onDecide }) {
         className="passage-note"
         type="text"
         value={decision.note}
-        placeholder="Note"
+        placeholder={t.note}
         maxLength={200}
         disabled={disabled}
         onChange={(e) => onDecide(id, { note: e.target.value })}
@@ -68,13 +73,14 @@ function Passage({ event, decision, active, disabled, onSeek, onDecide }) {
           (e.key === 'Escape' || e.key === 'Enter') &&
           e.currentTarget.closest('li').querySelector('.passage-time').focus()
         }
-        aria-label={`Note sur ${event.label} à ${formatTime(event.start_s)}`}
+        aria-label={t.noteOn(label, start)}
       />
     </li>
   );
 }
 
 export default function Passages({ events, decisions, time, disabled, onSeek, onDecide }) {
+  const { t } = useLanguage();
   return (
     <>
       <ol className="passages">
@@ -91,8 +97,10 @@ export default function Passages({ events, decisions, time, disabled, onSeek, on
         ))}
       </ol>
       <p className="keys">
-        Au clavier, depuis l'heure d'un passage : <kbd>↑</kbd> <kbd>↓</kbd> pour changer de
-        passage, <kbd>S</kbd> rien à signaler, <kbd>R</kbd> à revoir, <kbd>N</kbd> note.
+        {t.keys.intro} <kbd>↑</kbd> <kbd>↓</kbd> {t.keys.move}{' '}
+        <kbd>{t.shortcuts.clear.toUpperCase()}</kbd> {t.keys.clear}{' '}
+        <kbd>{t.shortcuts.review.toUpperCase()}</kbd> {t.keys.review}{' '}
+        <kbd>{t.shortcuts.note.toUpperCase()}</kbd> {t.keys.note}
       </p>
     </>
   );

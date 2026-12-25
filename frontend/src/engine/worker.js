@@ -15,7 +15,7 @@ const context = canvas.getContext('2d', { willReadFrequently: true });
 async function init({ wasmUrl, modelUrl }) {
   const download = async (url) => {
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`erreur ${response.status} sur ${url}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}, ${url}`);
     return response.arrayBuffer();
   };
   const [wasm, model] = await Promise.all([download(wasmUrl), download(modelUrl)]);
@@ -50,18 +50,12 @@ async function detect(draw, width, height) {
 async function openVideo(blob) {
   const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
   if (!(await input.canRead())) {
-    throw new AnalysisError(
-      'unreadable',
-      "Ce fichier n'est pas une vidéo que le navigateur sait ouvrir. Essayez un fichier MP4, MOV, MKV ou WebM.",
-    );
+    throw new AnalysisError('not_a_video');
   }
   const track = await input.getPrimaryVideoTrack();
-  if (!track) throw new AnalysisError('no_video', 'Ce fichier ne contient pas de piste vidéo.');
+  if (!track) throw new AnalysisError('no_video_track');
   if (!(await track.canDecode())) {
-    throw new AnalysisError(
-      'codec',
-      `Ce navigateur ne sait pas décoder cette vidéo (${(await track.getCodec()) ?? 'codec inconnu'}). Convertissez-la en MP4 (H.264) ou en WebM (VP8, VP9).`,
-    );
+    throw new AnalysisError('codec', { codec: await track.getCodec() });
   }
   return { input, track };
 }
@@ -77,30 +71,23 @@ async function analyze(blob) {
   try {
     return await read(blob, { hardwareAcceleration: 'prefer-software' });
   } catch (error) {
-    if (error instanceof AnalysisError) throw error;
-    throw new AnalysisError(
-      'unreadable',
-      `La lecture de la vidéo a échoué : le fichier est peut-être endommagé (${error.message}).`,
-    );
+    throw AnalysisError.from(error, 'unreadable');
   }
 }
 
 async function read(blob, decoding) {
   if (typeof VideoDecoder === 'undefined') {
-    throw new AnalysisError(
-      'browser',
-      "Ce navigateur n'a pas de décodeur vidéo accessible aux pages web (WebCodecs). Utilisez une version récente de Chrome, Edge, Firefox ou Safari.",
-    );
+    throw new AnalysisError('browser');
   }
   const { input, track } = await openVideo(blob);
   try {
     const total = await track.computeDuration();
     const length = total - (await track.getFirstTimestamp());
     if (length > MAX_DURATION_S) {
-      throw new AnalysisError(
-        'too_long',
-        `Cette vidéo dure ${Math.round(length / 60)} min ; la limite est de ${MAX_DURATION_S / 60} min dans le navigateur. Coupez-la, ou utilisez le serveur d'analyse du dépôt.`,
-      );
+      throw new AnalysisError('too_long', {
+        minutes: Math.round(length / 60),
+        limit: MAX_DURATION_S / 60,
+      });
     }
     const announced = (await track.getDurationFromMetadata()) ?? 0;
     const sampler = createSampler();
@@ -109,7 +96,7 @@ async function read(blob, decoding) {
     let height = 0;
     for await (const sample of new VideoSampleSink(track, decoding).samples()) {
       try {
-        if (cancelled) throw new AnalysisError('cancelled', 'Analyse interrompue.');
+        if (cancelled) throw new AnalysisError('cancelled');
         const { time, selected } = sampler.next(sample.timestamp);
         if (!selected) continue;
         width = sample.displayWidth;
@@ -159,7 +146,8 @@ self.onmessage = ({ data: { id, type, ...payload } }) => {
     try {
       self.postMessage({ type: 'done', id, result: await HANDLERS[type](payload) });
     } catch (error) {
-      self.postMessage({ type: 'failed', id, code: error.code, message: error.message });
+      const { code, params } = AnalysisError.from(error);
+      self.postMessage({ type: 'failed', id, code, params });
     }
   });
 };

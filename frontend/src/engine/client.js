@@ -30,12 +30,12 @@ function start() {
     const entry = pending.get(data.id);
     pending.delete(data.id);
     if (data.type === 'done') entry?.resolve(data.result);
-    else entry?.reject(new AnalysisError(data.code ?? 'engine', data.message));
+    else entry?.reject(new AnalysisError(data.code, data.params));
   };
   worker.onerror = (event) => {
     event.preventDefault();
     for (const { reject } of pending.values()) {
-      reject(new AnalysisError('engine', "Le module d'analyse s'est arrêté. Rechargez la page."));
+      reject(new AnalysisError('stopped'));
     }
     pending.clear();
     worker.terminate();
@@ -54,10 +54,7 @@ export function prepareEngine() {
         worker?.terminate();
         worker = null;
         ready = null;
-        throw new AnalysisError(
-          'engine',
-          `Le détecteur n'a pas pu être chargé (${error.message}). Vérifiez la connexion puis réessayez.`,
-        );
+        throw new AnalysisError('detector', { detail: error.message });
       },
     );
   }

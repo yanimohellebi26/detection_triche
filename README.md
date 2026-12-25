@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/detection_triche/actions/workflows/ci.yml)
 
-> **In English.** This tool helps a person review an exam video. It flags the moments when a head is turned, when no face is visible or when several faces are, and the invigilator decides. The analysis can run in the browser, so the video stays on the device. On photos of 7 people unseen during tuning, the turned-head rule has 0.96 precision and 0.96 recall. Those are laboratory photos, not exam footage: expect more errors in a real room. [Open the example report](https://detection-triche.vercel.app).
+> **In English.** This tool helps a person review an exam video. It flags the moments when a head is turned, when no face is visible or when several faces are, and the invigilator decides. The analysis can run in the browser, so the video stays on the device. On photos of 7 people unseen during tuning, the turned-head rule has 0.96 precision and 0.96 recall. Those are laboratory photos, not exam footage: expect more errors in a real room. [Open the example report in English](https://detection-triche.vercel.app/en/).
 
-**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte. Ouvrez une vidéo ou votre webcam : l'analyse tourne [dans le navigateur](#analyse-dans-le-navigateur), sans envoyer une seule image. Un exemple généré par IA est déjà chargé.
+**Démo en ligne : [detection-triche.vercel.app](https://detection-triche.vercel.app)** — sans installation ni compte. Ouvrez une vidéo ou votre webcam : l'analyse tourne [dans le navigateur](#analyse-dans-le-navigateur), sans envoyer une seule image. Un exemple généré par IA est déjà chargé. La page existe aussi [en anglais](https://detection-triche.vercel.app/en/) ; changer de langue garde la vidéo ouverte, son analyse et les décisions.
 
 Application web qui analyse la vidéo d'un examen et **liste les passages à faire vérifier par un surveillant** : candidat absent du champ, plusieurs visages, visage très proche de la caméra, tête tournée. Le système ne conclut jamais à une triche : il réduit le temps de visionnage en pointant les moments qui méritent un regard humain.
 
@@ -252,8 +252,8 @@ python -m pytest                              # 39 tests : règles, segments, le
 ruff check . && ruff format --check .         # lint et formatage
 
 cd ../frontend
-npm test                                      # 30 tests (Vitest) : décodage YuNet, règles, frise, décisions
-npm run build && npm run test:browser         # 6 contrôles dans Chrome : analyse hors ligne, webcam, erreurs, clavier
+npm test                                      # 36 tests (Vitest) : décodage YuNet, règles, frise, décisions, textes des deux langues
+npm run build && npm run test:browser         # 8 contrôles dans Chrome : analyse hors ligne, webcam, erreurs, clavier, version anglaise
 ```
 
 Les tests unitaires (règles par image, regroupement en segments, structure du rapport) utilisent un détecteur factice et tournent hors ligne. Les tests de bout en bout (détecteur YuNet réel, vidéo synthétique, API `POST /api/video/analyze`, régénération de la démo) téléchargent le modèle au premier lancement ; sans réseau, ils sont ignorés plutôt qu'en échec (sauf en intégration continue, où l'absence du modèle est une erreur).
@@ -276,6 +276,8 @@ frontend/
 ├── scripts/fetch-model.mjs    # téléchargement vérifié de YuNet avant le build
 ├── src/engine/                # analyse dans le navigateur : lecture, YuNet, règles, webcam
 ├── src/components/            # React : lecteur, frise, passages, méthode
+├── src/lib/texts.js           # textes de l'interface, en français et en anglais
+├── en/index.html              # page anglaise (titre, description, image de partage)
 └── e2e/                       # contrôles dans Chrome et écart avec OpenCV
 docs/
 ├── ecart_navigateur.json      # écart entre le navigateur et OpenCV (npm run test:browser)

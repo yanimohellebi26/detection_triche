@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { lookAt } from '../engine/client';
 import { MAX_RECORDING_S } from '../engine/webcam';
-import { SHORT_LABELS, formatTime } from '../lib/report';
+import { useLanguage } from '../lib/language';
 
 function Faces({ frame, width, height }) {
   const flagged = frame.events.length > 0;
@@ -28,9 +28,10 @@ function Faces({ frame, width, height }) {
 }
 
 function FrameLabel({ frame }) {
+  const { t } = useLanguage();
   const text = frame.events.length
-    ? frame.events.map((e) => SHORT_LABELS[e]).join(', ')
-    : 'Rien à relever';
+    ? frame.events.map((e) => t.shortEvents[e]).join(', ')
+    : t.nothingInFrame;
   return <p className="frame-label">{text}</p>;
 }
 
@@ -63,6 +64,7 @@ export function LiveAnalysis({ live }) {
 }
 
 export function Camera({ stream, onStop, stopping }) {
+  const { t } = useLanguage();
   const videoRef = useRef(null);
   const [frame, setFrame] = useState(null);
   const [elapsed, setElapsed] = useState(0);
@@ -109,10 +111,10 @@ export function Camera({ stream, onStop, stopping }) {
       {frame && <FrameLabel frame={frame} />}
       <div className="recording">
         <span className="recording-time">
-          {formatTime(elapsed)} sur {formatTime(MAX_RECORDING_S)}
+          {t.position(t.time(elapsed), t.time(MAX_RECORDING_S))}
         </span>
         <button type="button" className="button button-main" onClick={onStop} disabled={stopping}>
-          Arrêter et analyser
+          {t.stopAndAnalyse}
         </button>
       </div>
     </div>
