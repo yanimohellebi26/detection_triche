@@ -9,6 +9,7 @@ const headers = Object.fromEntries(vercel.headers[0].headers.map(({ key, value }
 
 export default defineConfig({
   plugins: [react()],
+  build: { rolldownOptions: { input: ['index.html', 'en/index.html'] } }, // une page par langue
   server: { port: 3000 },
   preview: { headers },
   worker: { format: 'es' },

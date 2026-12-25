@@ -3,23 +3,9 @@
 // Ordre d'affichage des signaux : celui du backend (EVENT_LABELS).
 export const EVENT_TYPES = ['no_face', 'multiple_faces', 'face_too_close', 'head_turned'];
 
-export const EVENT_LABELS = {
-  no_face: 'Aucun visage détecté',
-  multiple_faces: 'Plusieurs visages',
-  face_too_close: 'Visage très proche de la caméra',
-  head_turned: 'Tête tournée',
-};
-
-export const SHORT_LABELS = {
-  no_face: 'Aucun visage',
-  multiple_faces: 'Plusieurs visages',
-  face_too_close: 'Visage très proche',
-  head_turned: 'Tête tournée',
-};
-
-export function formatTime(seconds) {
+export function formatTime(seconds, decimal) {
   const tenths = Math.round(seconds * 10);
-  const s = ((tenths % 600) / 10).toFixed(1).padStart(4, '0').replace('.', ',');
+  const s = ((tenths % 600) / 10).toFixed(1).padStart(4, '0').replace('.', decimal);
   return `${Math.floor(tenths / 600)}:${s}`;
 }
 

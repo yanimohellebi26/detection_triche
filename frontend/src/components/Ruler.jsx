@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatTime, isActive, rulerTicks, stackEvents } from '../lib/report';
+import { isActive, rulerTicks, stackEvents } from '../lib/report';
+import { useLanguage } from '../lib/language';
 import { passageId } from '../lib/minutes';
 
 function useWidth() {
@@ -17,6 +18,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
 
 /** Règle graduée en secondes ; les passages y sont hachurés, le curseur suit la lecture. */
 export default function Ruler({ duration, events, decisions, time, onSeek, disabled }) {
+  const { t: text } = useLanguage();
   const [ref, width] = useWidth();
   const pct = (seconds) => `${Math.min(100, (seconds / duration) * 100)}%`;
   const stacked = stackEvents(events);
@@ -36,8 +38,12 @@ export default function Ruler({ duration, events, decisions, time, onSeek, disab
             style={{ left: pct(event.start_s), width: pct(Math.min(event.end_s, duration) - event.start_s), '--row': row }}
             onClick={() => onSeek(event.start_s, { play: true })}
             disabled={disabled}
-            title={`${event.label}, ${formatTime(event.start_s)} à ${formatTime(event.end_s)}`}
-            aria-label={`Lire ${event.label}, de ${formatTime(event.start_s)} à ${formatTime(event.end_s)}`}
+            title={`${text.events[event.type]}, ${text.range(text.time(event.start_s), text.time(event.end_s))}`}
+            aria-label={text.playPassage(
+              text.events[event.type],
+              text.time(event.start_s),
+              text.time(event.end_s),
+            )}
           />
         ))}
         <div className="cursor" style={{ left: pct(time) }} />
@@ -68,8 +74,8 @@ export default function Ruler({ duration, events, decisions, time, onSeek, disab
           value={Math.min(time, duration)}
           onChange={(e) => onSeek(Number(e.target.value))}
           disabled={disabled}
-          aria-label="Position dans la vidéo"
-          aria-valuetext={formatTime(time)}
+          aria-label={text.seek}
+          aria-valuetext={text.time(time)}
         />
       </div>
     </div>

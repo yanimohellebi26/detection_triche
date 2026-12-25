@@ -1,6 +1,6 @@
 // Échantillonnage, règles par image et regroupement en passages.
-// Portage de backend/services/video_analysis.py : mêmes seuils, même rapport.
-import { EVENT_LABELS, EVENT_TYPES } from '../lib/report';
+// Portage de backend/services/video_analysis.py : mêmes seuils, même rapport, sans les libellés.
+import { EVENT_TYPES } from '../lib/report';
 
 export const SETTINGS = {
   analysis_fps: 5,
@@ -14,10 +14,18 @@ export const MAX_DURATION_S = 600; // au-delà, l'analyse dans un onglet devient
 const ROUNDING_S = 0.002;
 const DEFAULT_PERIOD_S = 1 / 25;
 
+/** Le message affiché vient de `errors[code](params)` dans lib/texts.js. */
 export class AnalysisError extends Error {
-  constructor(code, message) {
-    super(message);
+  constructor(code, params = {}) {
+    super(params.detail ?? code);
     this.code = code;
+    this.params = params;
+  }
+
+  /** Toute erreur, connue ou non, sous la forme { code, params }. */
+  static from(error, code = 'internal') {
+    if (error instanceof AnalysisError) return error;
+    return new AnalysisError(code, { detail: error.message });
   }
 }
 
@@ -94,7 +102,6 @@ export function buildSegments(frames, samplePeriod, settings = SETTINGS) {
       if (end - start >= settings.min_event_s - ROUNDING_S) {
         segments.push({
           type,
-          label: EVENT_LABELS[type],
           start_s: round(start, 2),
           end_s: round(end, 2),
           duration_s: round(end - start, 2),
@@ -112,16 +119,16 @@ export function buildSegments(frames, samplePeriod, settings = SETTINGS) {
 /** Rapport complet, au format de POST /api/video/analyze. `times` : toutes les images lues. */
 export function buildReport({ frames, times, width, height, announced = 0, settings = SETTINGS }) {
   if (frames.length === 0) {
-    throw new AnalysisError('unreadable', "Aucune image n'a pu être lue dans cette vidéo.");
+    throw new AnalysisError('no_frames');
   }
   const step = times.length > 1 ? median(intervals(times)) : DEFAULT_PERIOD_S;
   const duration = times.at(-1) + step;
   const expected = Math.max(duration, announced);
   if (frames.length < settings.min_coverage * settings.analysis_fps * expected) {
-    throw new AnalysisError(
-      'too_few_frames',
-      `Seulement ${frames.length} images lues pour ${Math.round(expected)} s de vidéo : trop peu pour établir un rapport. Le fichier est peut-être endommagé.`,
-    );
+    throw new AnalysisError('too_few_frames', {
+      frames: frames.length,
+      seconds: Math.round(expected),
+    });
   }
   const spacing = frames.length > 1 ? median(intervals(frames.map((f) => f.t))) : 0;
   const segments = buildSegments(frames, Math.max(spacing, 1 / settings.analysis_fps), settings);

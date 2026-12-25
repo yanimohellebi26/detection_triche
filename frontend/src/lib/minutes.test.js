@@ -6,7 +6,6 @@ import {
   passageId,
   saveMinutes,
   setDecision,
-  summarize,
 } from './minutes';
 
 const events = [
@@ -34,15 +33,11 @@ describe('décisions du surveillant', () => {
     expect(EMPTY_MINUTES.decisions).toEqual({});
   });
 
-  it('résume le procès-verbal', () => {
-    expect(summarize([], {})).toBe('Aucun passage relevé.');
-    expect(summarize(events.slice(0, 1), {})).toBe('1 passage relevé : 1 sans décision.');
+  it('compte les décisions du procès-verbal', () => {
+    expect(countVerdicts([], {})).toEqual({ clear: 0, review: 0, open: 0 });
     let minutes = setDecision(EMPTY_MINUTES, passageId(events[0]), { verdict: 'clear' });
     minutes = setDecision(minutes, passageId(events[1]), { verdict: 'review' });
     expect(countVerdicts(events, minutes.decisions)).toEqual({ clear: 1, review: 1, open: 1 });
-    expect(summarize(events, minutes.decisions)).toBe(
-      '3 passages relevés : 1 à revoir, 1 sans rien à signaler, 1 sans décision.',
-    );
   });
 });
 

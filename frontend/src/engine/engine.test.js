@@ -98,8 +98,12 @@ describe('échantillonnage', () => {
   it('refuse un rapport fondé sur trop peu d’images', () => {
     const frames = absent([1, 1]);
     const input = { frames, times: [0, 0.2], width: 640, height: 480 };
-    expect(() => buildReport({ ...input, announced: 60 })).toThrow(/trop peu/);
-    expect(() => buildReport({ ...input, frames: [] })).toThrow(/Aucune image/);
+    expect(() => buildReport({ ...input, announced: 60 })).toThrow(
+      expect.objectContaining({ code: 'too_few_frames', params: { frames: 2, seconds: 60 } }),
+    );
+    expect(() => buildReport({ ...input, frames: [] })).toThrow(
+      expect.objectContaining({ code: 'no_frames' }),
+    );
   });
 });
 

@@ -106,10 +106,11 @@ h1 {
 }
 
 .actions {
-  max-width: 580px;
+  max-width: 680px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 8px;
+  align-items: center;
   justify-content: flex-end;
 }
 
@@ -121,6 +122,11 @@ h1 {
   width: 100%;
   margin-top: 6px;
   font-size: 13.5px;
+}
+
+.language {
+  margin-left: 10px;
+  padding: 7px 0;
 }
 
 .button {
@@ -782,7 +788,18 @@ td:nth-child(2) {
   width: 28%;
 }
 
+/* Le texte passe sur deux lignes pour garder les commandes sur une seule. */
+@media (max-width: 1180px) {
+  .head > div:first-child {
+    flex: 1 0 400px;
+  }
+}
+
 @media (max-width: 1080px) {
+  .head > div:first-child {
+    flex: none;
+  }
+
   .head {
     flex-direction: column;
   }
@@ -875,6 +892,14 @@ td:nth-child(2) {
 
   .actions .button {
     flex: 1 1 40%;
+  }
+
+  .language {
+    flex: 1 1 40%;
+    min-height: 44px;
+    margin: 0;
+    padding: 11px 0;
+    text-align: center;
   }
 
   .field:nth-child(n) {

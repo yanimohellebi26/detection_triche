@@ -8,10 +8,10 @@ const replay = JSON.parse(
 
 describe('formatTime', () => {
   it('affiche minutes et secondes au dixième', () => {
-    expect(formatTime(0)).toBe('0:00,0');
-    expect(formatTime(4)).toBe('0:04,0');
-    expect(formatTime(59.96)).toBe('1:00,0');
-    expect(formatTime(75.25)).toBe('1:15,3');
+    expect(formatTime(0, ',')).toBe('0:00,0');
+    expect(formatTime(4, ',')).toBe('0:04,0');
+    expect(formatTime(59.96, '.')).toBe('1:00.0');
+    expect(formatTime(75.25, ',')).toBe('1:15,3');
   });
 });
 

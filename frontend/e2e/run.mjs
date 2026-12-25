@@ -212,6 +212,64 @@ const tests = {
     await open(page, { name: 'longue.webm', mimeType: 'video/webm', buffer });
     await page.getByRole('alert').filter({ hasText: 'la limite est de 10 min' }).waitFor();
   },
+
+  async 'la page anglaise est entièrement en anglais'({ browser, url }) {
+    const page = await openPage(browser, `${url}en/`);
+    const french = () =>
+      page.evaluate(() => {
+        const attributes = [...document.querySelectorAll('[aria-label], [title], [placeholder]')];
+        const texts = [
+          ...[...document.querySelectorAll('.sheet *:not(.language)')].flatMap((e) =>
+            [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.data),
+          ),
+          ...attributes.flatMap((e) =>
+            ['aria-label', 'title', 'placeholder'].map((a) => e.getAttribute(a) ?? ''),
+          ),
+        ];
+        return texts.filter((text) =>
+          /[àâçéèêîôùû«»]|\b(le|la|les|une|des|du|sur|vidéo|visages?|passages?)\b/i.test(text),
+        );
+      });
+    assert.equal(await page.title(), 'Exam invigilation report');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    assert.deepEqual(await french(), []);
+    assert.equal(await page.locator('.passage-time').first().innerText(), '0:07.2 to 0:10.6');
+    await page.locator('.passage-time').first().focus();
+    await page.keyboard.press('c');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('r');
+    assert.equal(
+      await page.locator('.summary').innerText(),
+      '3 flagged moments: 1 to review, 1 all clear, 1 undecided.',
+    );
+    const broken = { name: 'notes.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not a video') };
+    await open(page, broken);
+    await sheet(page, 'error');
+    assert.match(await page.getByRole('alert').innerText(), /not a video the browser can open/);
+    assert.deepEqual(await french(), []);
+    await page.getByRole('link', { name: 'Français' }).click();
+    assert.match(await page.getByRole('alert').innerText(), /n'est pas une vidéo/);
+    assert.deepEqual(page.errors, []);
+  },
+
+  async 'changer de langue garde la vidéo analysée et les décisions'({ browser, url }) {
+    const page = await openPage(browser, url);
+    await open(page, videoPath);
+    await report(page, 1);
+    await page.locator('.passage-time').first().focus();
+    await page.keyboard.press('r');
+    await page.getByRole('link', { name: 'English' }).click();
+    assert.equal(page.url(), `${url}en/`);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    assert.match(await page.locator('.fields').innerText(), /exam_generated\.webm, 0:19\.7/);
+    const summary = '3 flagged moments: 1 to review, 2 undecided.';
+    assert.equal(await page.locator('.summary').innerText(), summary);
+    await page.goBack();
+    assert.equal(page.url(), url);
+    assert.match(await page.locator('.fields').innerText(), /exam_generated\.webm, 0:19,7/);
+    assert.equal(await page.evaluate(() => window.results.length), 1, 'aucune nouvelle analyse');
+    assert.deepEqual(page.errors, []);
+  },
 };
 
 const server = await preview({ root, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });

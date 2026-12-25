@@ -4,16 +4,14 @@ import { AnalysisError } from './rules';
 export const MAX_RECORDING_S = 120;
 
 const CAMERA_ERRORS = {
-  NotAllowedError:
-    "L'accès à la webcam a été refusé. Autorisez-la dans les réglages du site (icône à gauche de l'adresse), ou choisissez un fichier vidéo.",
-  NotFoundError: "Aucune webcam n'a été trouvée. Branchez-en une ou choisissez un fichier vidéo.",
-  NotReadableError:
-    'La webcam est déjà utilisée par une autre application. Fermez-la puis réessayez.',
+  NotAllowedError: 'camera_denied',
+  NotFoundError: 'camera_missing',
+  NotReadableError: 'camera_busy',
 };
 
 export async function openCamera() {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-    throw new AnalysisError('camera', "Ce navigateur ne permet pas d'enregistrer la webcam.");
+    throw new AnalysisError('camera_unsupported');
   }
   try {
     return await navigator.mediaDevices.getUserMedia({
@@ -21,10 +19,7 @@ export async function openCamera() {
       audio: false,
     });
   } catch (error) {
-    throw new AnalysisError(
-      'camera',
-      CAMERA_ERRORS[error.name] ?? `La webcam n'a pas pu être ouverte (${error.message}).`,
-    );
+    throw AnalysisError.from(error, CAMERA_ERRORS[error.name] ?? 'camera');
   }
 }
 

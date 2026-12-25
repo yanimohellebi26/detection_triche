@@ -4,17 +4,11 @@ import Passages from './components/Passages';
 import Ruler from './components/Ruler';
 import { Camera, LiveAnalysis, Player } from './components/Stage';
 import { useMinutes, usePlayer, useRecording } from './hooks';
-import { EMPTY_MINUTES, setDecision, summarize } from './lib/minutes';
-import { formatTime, frameAt } from './lib/report';
+import { LanguageLink, useLanguage } from './lib/language';
+import { EMPTY_MINUTES, countVerdicts, setDecision } from './lib/minutes';
+import { frameAt } from './lib/report';
+import { errorText } from './lib/texts';
 import { API_URL, hasApi } from './services/api';
-
-const WAITING = {
-  loading: "Chargement de l'exemple…",
-  engine: 'Chargement du détecteur (environ 4 Mo, une seule fois)…',
-  uploading: 'Analyse par le serveur…',
-  analysing: 'Analyse en cours…',
-  saving: "Préparation de l'enregistrement…",
-};
 
 function Field({ number, label, value, onChange, children }) {
   const Tag = onChange ? 'label' : 'div';
@@ -38,6 +32,7 @@ function Field({ number, label, value, onChange, children }) {
 }
 
 export default function App() {
+  const { t } = useLanguage();
   const recording = useRecording();
   const { phase, source, report, frames, live, error, stream } = recording;
   const [minutes, setMinutes] = useMinutes(source?.key ?? null);
@@ -65,11 +60,8 @@ export default function App() {
     <main className="sheet" data-phase={phase}>
       <header className="head">
         <div>
-          <h1>Procès-verbal de surveillance</h1>
-          <p>
-            L'outil relève des passages dans une vidéo d'examen, un surveillant les visionne et
-            décide.
-          </p>
+          <h1>{t.title}</h1>
+          <p>{t.intro}</p>
         </div>
         <div className="actions">
           <button
@@ -77,14 +69,14 @@ export default function App() {
             className="button button-main"
             onClick={() => fileRef.current.click()}
           >
-            Ouvrir une vidéo
+            {t.openVideo}
           </button>
           <button type="button" className="button" onClick={recording.startWebcam}>
-            Utiliser la webcam
+            {t.useWebcam}
           </button>
           {!isExample && phase !== 'error' && phase !== 'loading' && (
             <button type="button" className="button" onClick={recording.showExample}>
-              Revenir à l'exemple
+              {t.backToExample}
             </button>
           )}
           <button
@@ -93,15 +85,16 @@ export default function App() {
             onClick={() => window.print()}
             disabled={!ready}
           >
-            Imprimer
+            {t.print}
           </button>
+          <LanguageLink />
           <input
             ref={fileRef}
             type="file"
             accept="video/*,.mkv"
             className="hidden"
             tabIndex={-1}
-            aria-label="Fichier vidéo"
+            aria-label={t.videoFile}
             onChange={pickFile}
           />
           <p className="privacy">
@@ -112,34 +105,34 @@ export default function App() {
                   checked={onServer}
                   onChange={(e) => setOnServer(e.target.checked)}
                 />
-                Envoyer la vidéo à {API_URL}
+                {t.sendTo(API_URL)}
               </label>
             )}
-            {!onServer && 'La vidéo est analysée sur cet appareil et ne le quitte pas.'}
+            {!onServer && t.privacy}
           </p>
         </div>
       </header>
 
       <div className="fields">
-        <Field number={1} label="Épreuve" value={minutes.exam} onChange={setField('exam')} />
+        <Field number={1} label={t.exam} value={minutes.exam} onChange={setField('exam')} />
         <Field
           number={2}
-          label="Candidat ou place"
+          label={t.candidate}
           value={minutes.candidate}
           onChange={setField('candidate')}
         />
         <Field
           number={3}
-          label="Surveillant"
+          label={t.proctor}
           value={minutes.proctor}
           onChange={setField('proctor')}
         />
-        <Field number={4} label="Enregistrement">
-          {source ? source.name : ''}
-          {duration > 0 && `, ${formatTime(duration)}`}
+        <Field number={4} label={t.recording}>
+          {source ? (source.name ?? t.sources[source.kind]) : ''}
+          {duration > 0 && `, ${t.time(duration)}`}
         </Field>
-        <Field number={5} label="Images analysées">
-          {count ? `${count}, ${source.origin === 'server' ? 'par le serveur' : 'dans ce navigateur'}` : ''}
+        <Field number={5} label={t.framesAnalysed}>
+          {count ? t.framesBy[source.origin](count) : ''}
         </Field>
       </div>
 
@@ -159,35 +152,24 @@ export default function App() {
           />
         ) : (
           <div className="stage stage-empty">
-            <p>{WAITING[phase] ?? 'Aucune vidéo à afficher.'}</p>
+            <p>{t.waiting[phase] ?? t.noVideo}</p>
           </div>
         )}
 
         <section className="found" aria-labelledby="found-title">
           <h2 id="found-title">
-            <b>6</b> Passages relevés
+            <b>6</b> {t.passages}
           </h2>
           {phase === 'error' && (
             <div className="problem" role="alert">
-              <p>{error}</p>
+              <p>{errorText(t, error)}</p>
               <button type="button" className="button" onClick={recording.showExample}>
-                Revenir à l'exemple
+                {t.backToExample}
               </button>
             </div>
           )}
-          {phase === 'recording' && (
-            <p className="hint">
-              Quittez le champ, tournez la tête ou approchez-vous pendant au moins une seconde,
-              puis arrêtez l'enregistrement. La vidéo reste dans la mémoire de cet onglet et
-              disparaît quand vous le fermez.
-            </p>
-          )}
-          {ready && events.length === 0 && (
-            <p className="hint">
-              Aucun signal n'a duré une seconde. Cela ne garantit pas que l'épreuve s'est bien
-              passée : l'outil ne voit que les visages.
-            </p>
-          )}
+          {phase === 'recording' && <p className="hint">{t.recordingHint}</p>}
+          {ready && events.length === 0 && <p className="hint">{t.nothingFound}</p>}
           {events.length > 0 && (
             <Passages
               events={events}
@@ -198,14 +180,14 @@ export default function App() {
               onDecide={(id, change) => setMinutes((m) => setDecision(m, id, change))}
             />
           )}
-          {events.length === 0 && WAITING[phase] && <p className="hint">{WAITING[phase]}</p>}
+          {events.length === 0 && t.waiting[phase] && <p className="hint">{t.waiting[phase]}</p>}
         </section>
       </div>
 
-      <section className="timeline" aria-label="Frise de l'enregistrement">
+      <section className="timeline" aria-label={t.timeline}>
         <div className="transport">
           {live ? (
-            <progress value={time} max={duration} aria-label="Avancement de l'analyse" />
+            <progress value={time} max={duration} aria-label={t.progress} />
           ) : (
             <button
               type="button"
@@ -213,13 +195,11 @@ export default function App() {
               onClick={player.toggle}
               disabled={!ready}
             >
-              {player.playing ? 'Pause' : 'Lire'}
+              {player.playing ? t.pause : t.play}
             </button>
           )}
           {duration > 0 && (
-            <span className="position">
-              {formatTime(time)} sur {formatTime(duration)}
-            </span>
+            <span className="position">{t.position(t.time(time), t.time(duration))}</span>
           )}
           {ready && frames && (
             <label className="check">
@@ -228,20 +208,18 @@ export default function App() {
                 checked={showFaces}
                 onChange={(e) => setShowFaces(e.target.checked)}
               />
-              Visages détectés
+              {t.showFaces}
             </label>
           )}
           {ready && isExample && (
             <span className="origin">
-              {source.origin === 'server'
-                ? 'Personnes générées par IA, rapport enregistré par le serveur du projet.'
-                : 'Personnes générées par IA, analyse faite à l’instant par ce navigateur.'}{' '}
+              {t.exampleBy[source.origin]}{' '}
               <button
                 type="button"
                 className="link"
                 onClick={() => recording.analyseExample(source)}
               >
-                Refaire l'analyse ici
+                {t.analyseHere}
               </button>
             </span>
           )}
@@ -262,34 +240,29 @@ export default function App() {
 
       <section className="conclusion" aria-labelledby="conclusion-title">
         <h2 id="conclusion-title">
-          <b>7</b> Conclusion du surveillant
+          <b>7</b> {t.conclusion}
         </h2>
         <div>
           <p className="summary" role="status">
-            {ready ? summarize(events, minutes.decisions) : ''}
+            {ready ? t.summary(countVerdicts(events, minutes.decisions)) : ''}
           </p>
-          <p>Un passage relevé est à vérifier. Il ne prouve pas une triche.</p>
+          <p>{t.notProof}</p>
           <p className="kept">
-            {source?.kind === 'webcam'
-              ? 'Ces notes disparaissent quand vous fermez l’onglet.'
-              : 'Vos décisions sont gardées dans ce navigateur.'}{' '}
+            {source?.kind === 'webcam' ? t.notesLost : t.notesKept}{' '}
             <button type="button" className="link" onClick={() => setMinutes(EMPTY_MINUTES)}>
-              Tout effacer
+              {t.eraseAll}
             </button>
           </p>
         </div>
         <label className="observations">
-          Observations
+          {t.observations}
           <textarea
             rows={3}
             value={minutes.observations}
             onChange={(e) => setField('observations')(e.target.value)}
           />
         </label>
-        <p className="signature">
-          Dressé le {new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' })}. Signature du
-          surveillant :
-        </p>
+        <p className="signature">{t.signature(t.date(new Date()))}</p>
       </section>
 
       <Method />

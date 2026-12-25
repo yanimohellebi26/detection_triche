@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { analyzeBlob, cancelAnalysis, prepareEngine } from './engine/client';
-import { SETTINGS, buildSegments } from './engine/rules';
+import { AnalysisError, SETTINGS, buildSegments } from './engine/rules';
 import { closeCamera, openCamera, record } from './engine/webcam';
 import { EMPTY_MINUTES, fileKey, loadMinutes, saveMinutes } from './lib/minutes';
 import { analyzeVideo, loadReplay } from './services/api';
@@ -45,13 +45,12 @@ export function useRecording() {
         source: {
           kind: 'example',
           key: 'exemple',
-          name: 'Exemple généré par IA',
           url: replay.videoUrl,
           origin: 'server',
         },
       });
     } catch (error) {
-      update({ phase: 'error', error: `L'exemple n'a pas pu être chargé (${error.message}).` });
+      update({ phase: 'error', error: AnalysisError.from(error, 'example') });
     }
   }, [begin]);
 
@@ -93,7 +92,7 @@ export function useRecording() {
       } catch (error) {
         cancelAnimationFrame(scheduled);
         if (error.code !== 'cancelled') {
-          update({ phase: 'error', error: error.message, live: null });
+          update({ phase: 'error', error: AnalysisError.from(error), live: null });
         }
       }
     },
@@ -122,7 +121,7 @@ export function useRecording() {
   );
 
   const startWebcam = useCallback(async () => {
-    const update = begin({ phase: 'engine', source: { kind: 'webcam', name: 'Webcam' } });
+    const update = begin({ phase: 'engine', source: { kind: 'webcam' } });
     const mine = ticket.current;
     try {
       const [stream] = await Promise.all([openCamera(), prepareEngine()]);
@@ -133,7 +132,7 @@ export function useRecording() {
       recorder.current = { stream, ...record(stream) };
       update({ phase: 'recording', stream });
     } catch (error) {
-      update({ phase: 'error', error: error.message });
+      update({ phase: 'error', error: AnalysisError.from(error) });
     }
   }, [begin]);
 
@@ -147,7 +146,7 @@ export function useRecording() {
     closeCamera(current.stream);
     if (mine !== ticket.current) return;
     const url = URL.createObjectURL(blob);
-    const source = { kind: 'webcam', name: 'Webcam', url, owned: true, origin: 'browser' };
+    const source = { kind: 'webcam', url, owned: true, origin: 'browser' };
     analyse({ ...source, key: null }, async () => blob);
   }, [analyse]);
 
